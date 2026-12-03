@@ -120,8 +120,8 @@
     <div *ngIf="!podeEditar && !semAvisoLeitura" class="flex items-start gap-3 rounded-lg border border-gray-200 bg-white px-4 py-3 text-sm text-gray-700">
       <span class="material-icons text-gray-500" aria-hidden="true">visibility</span>
       <p class="leading-relaxed">{{ avisoLeitura || (doOrgao
-        ? 'Você pode consultar o fluxo. Quem adapta é a equipe do PDTIC.'
-        : 'Você pode consultar os fluxos-modelo. Quem edita é o administrador do módulo.') }}</p>
+        ? 'Só consulta. Quem adapta o fluxo é a equipe do PDTIC.'
+        : 'Só consulta. Quem edita os fluxos-modelo é o administrador do módulo.') }}</p>
     </div>
 
     <!-- Os problemas que a API achou -->

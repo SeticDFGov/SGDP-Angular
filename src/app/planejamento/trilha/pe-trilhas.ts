@@ -32,7 +32,7 @@ export type PerfilCentralPe = Exclude<PerfilTrilhaPe, 'orgao'>;
 export type ChaveStatusPe = 'pedidos-acesso' | 'petic' | 'deliberacoes' | 'inadimplencias';
 
 export interface PassoTrilhaPe {
-  /** Ação no imperativo. */
+  /** Ação no infinitivo (2026-12-03). */
   titulo: string;
   rota: string;
   /** Só o que o título não diz, em uma ou duas frases; vazio quando o título basta (a moldura esconde o bloco). */
@@ -67,7 +67,7 @@ export interface TelaDoPassoPe {
 export interface EtapaTrilhaPe {
   /** Rótulo curto (barra de etapas). */
   rotulo: string;
-  /** Título completo, no imperativo. */
+  /** Título completo, no infinitivo (2026-12-03). */
   titulo: string;
   resumo: string;
   icone: string;
@@ -174,11 +174,11 @@ const tela = (caminho: string) => `${BASE_PE}/${caminho}`;
 
 // ── Passos que o administrador e a SGDI dividem ─────────────────────────────
 // Revisão de 2026-10-20: passos sobre o mesmo assunto foram juntados (o painel com a
-// conformidade; a página do órgão com a lista dos PDTICs para comentar). Cada tela
-// que era destino de um passo continua no passo, em `telas`.
+// conformidade; a página do órgão com a lista dos PDTICs). Cada tela que era destino de
+// um passo continua no passo, em `telas`. Desde 2026-12-03, os títulos no infinitivo.
 
 const PAINEL: PassoTrilhaPe = {
-  titulo: 'Acompanhe o painel e a conformidade',
+  titulo: 'Acompanhar o painel e a conformidade',
   rota: tela('painel'),
   telas: [
     { rota: tela('painel'), titulo: 'Painel dos órgãos' },
@@ -189,36 +189,35 @@ const PAINEL: PassoTrilhaPe = {
 };
 
 const ARVORE_PETIC: PassoTrilhaPe = {
-  titulo: 'Veja a árvore do PETIC-DF',
+  titulo: 'Ver a árvore do PETIC-DF',
   rota: tela('arvore-petic'),
   oQueFazer: 'Para cada objetivo do PETIC-DF vigente, as necessidades e as metas que os órgãos ligaram a ele.',
   baseLegal: 'art. 12, § 1º'
 };
 
 const ORGAOS: PassoTrilhaPe = {
-  titulo: 'Analise o PDTIC de cada órgão',
+  titulo: 'Analisar o PDTIC de cada órgão',
   rota: tela('orgaos'),
   telas: [
     { rota: tela('orgaos'), titulo: 'Página de cada órgão' },
-    { rota: tela('comentarios'), titulo: 'PDTICs dos órgãos' }
+    { rota: tela('pdtics'), titulo: 'PDTICs dos órgãos' }
   ],
-  oQueFazer: 'A página do órgão reúne PDTIC, andamento, conformidade e documentos. Para comentar um passo, abra o passo a passo do órgão: '
-    + 'a equipe do PDTIC responde.',
+  oQueFazer: 'A página do órgão reúne PDTIC, andamento, conformidade e documentos; a lista dos PDTICs abre o passo a passo de cada órgão.',
   baseLegal: 'art. 9º, IV e IX, do Decreto nº 48.899/2026',
   subrotas: true
 };
 
 const INADIMPLENCIA: PassoTrilhaPe = {
-  titulo: 'Registre notificações e inadimplências',
+  titulo: 'Registrar as notificações e as inadimplências',
   rota: tela('inadimplencia'),
-  oQueFazer: 'Notifique o órgão que não comunicou o PDTIC aprovado. Sem regularização nem justificativa aceita em 5 dias úteis, '
-    + 'registre a inadimplência; quando ele regularizar, o saneamento.',
+  oQueFazer: 'O órgão que não comunicou o PDTIC aprovado é notificado. Sem regularização nem justificativa aceita em 5 dias úteis, '
+    + 'registra-se a inadimplência; quando ele regulariza, o saneamento.',
   baseLegal: 'art. 11 do Decreto nº 48.899/2026',
   status: 'inadimplencias'
 };
 
 const CONSOLIDADO: PassoTrilhaPe = {
-  titulo: 'Baixe as planilhas consolidadas',
+  titulo: 'Baixar as planilhas consolidadas',
   rota: tela('consolidado'),
   oQueFazer: 'Uma planilha por seção do PDTIC, com todos os órgãos: a base do portfólio estratégico de TIC do GDF.',
   baseLegal: 'art. 9º, V, do Decreto nº 48.899/2026'
@@ -229,67 +228,67 @@ const CONSOLIDADO: PassoTrilhaPe = {
 const TRILHA_ADMIN: TrilhaPe = {
   perfil: 'admin',
   nome: 'Administrador do módulo',
-  descricao: 'Você prepara o modelo que os órgãos seguem, cadastra os referenciais, dá acesso às pessoas e acompanha os órgãos. '
-    + 'A SGDI coordena o monitoramento dos PDTICs e dá metodologia e modelos aos órgãos (art. 9º, IV e IX, do Decreto nº 48.899/2026).',
+  descricao: 'O administrador do módulo prepara o modelo que os órgãos seguem, cadastra os referenciais, dá acesso às pessoas e '
+    + 'acompanha os órgãos. A SGDI coordena o monitoramento dos PDTICs e dá metodologia e modelos aos órgãos (art. 9º, IV e IX, do '
+    + 'Decreto nº 48.899/2026).',
   etapas: [
     {
       rotulo: 'Modelo',
-      titulo: 'Prepare o modelo',
+      titulo: 'Preparar o modelo',
       resumo: 'O que cada nível pede e como o PDTIC é montado.',
       icone: 'tune',
       passos: [
         {
-          titulo: 'Defina os níveis de maturidade',
+          titulo: 'Definir os níveis de maturidade',
           rota: tela('modelo/niveis'),
-          oQueFazer: 'Escolha também o modo: no livre, o nível sai do que o PDTIC tem; no definido, você escolhe o nível de cada órgão.',
+          oQueFazer: 'Inclui o modo: no livre, o nível sai do que o PDTIC tem; no definido, o administrador escolhe o nível de cada órgão.',
           baseLegal: 'art. 9º, X, do Decreto nº 48.899/2026'
         },
         {
-          titulo: 'Monte a estrutura do PDTIC',
+          titulo: 'Montar a estrutura do PDTIC',
           rota: tela('modelo/estrutura'),
           telas: [
             { rota: tela('modelo/estrutura'), titulo: 'Etapas, passos, seções e campos' },
             { rota: tela('modelo/criterios'), titulo: 'Critérios de priorização' }
           ],
-          oQueFazer: 'Ligue, desligue e crie passos, seções e campos em cada nível; os nove conteúdos mínimos ficam travados. '
-            + 'Os critérios de priorização ordenam as necessidades (o padrão é a matriz GUT).',
+          oQueFazer: 'Os passos, as seções e os campos de cada nível; os nove conteúdos mínimos ficam travados. Os critérios de '
+            + 'priorização ordenam as necessidades (o padrão é a matriz GUT).',
           baseLegal: 'art. 12, § 2º',
           guia: '3.1'
         },
         {
-          titulo: 'Ajuste o documento e os fluxos-modelo',
+          titulo: 'Ajustar o documento e os fluxos-modelo',
           rota: tela('modelo/documento'),
           telas: [
             { rota: tela('modelo/documento'), titulo: 'Modelos dos documentos' },
             { rota: tela('modelo/fluxos'), titulo: 'Fluxos-modelo' }
           ],
-          oQueFazer: 'Cada órgão recebe uma cópia: o texto e o fluxo que ele não mudou acompanham o modelo. Nos fluxos, arraste os blocos '
-            + 'ou use o modo em lista.',
+          oQueFazer: 'Cada órgão recebe uma cópia: o texto e o fluxo que ele não mudou acompanham o modelo.',
           baseLegal: 'art. 9º, IX, do Decreto nº 48.899/2026'
         }
       ]
     },
     {
       rotulo: 'Referenciais',
-      titulo: 'Cadastre os referenciais',
+      titulo: 'Cadastrar os referenciais',
       resumo: 'Princípios, PETIC-DF e diretrizes do ciclo, que os órgãos seguem no PDTIC.',
       icone: 'menu_book',
       passos: [
         {
-          titulo: 'Revise princípios e diretrizes do ciclo',
+          titulo: 'Revisar os princípios e as diretrizes do ciclo',
           rota: tela('referenciais/principios'),
           telas: [
             { rota: tela('referenciais/principios'), titulo: 'Princípios da política' },
             { rota: tela('referenciais/diretrizes'), titulo: 'Diretrizes do ciclo' }
           ],
-          oQueFazer: 'Os onze princípios do art. 4º entram no PDTIC de cada órgão. Publique as diretrizes do próximo ciclo antes de os órgãos '
+          oQueFazer: 'Os onze princípios do art. 4º entram no PDTIC de cada órgão. As diretrizes do próximo ciclo saem antes de os órgãos '
             + 'começarem a elaborar.',
           baseLegal: 'art. 4º; art. 9º, VIII, do Decreto nº 48.899/2026'
         },
         {
-          titulo: 'Cadastre o PETIC-DF',
+          titulo: 'Cadastrar o PETIC-DF',
           rota: tela('referenciais/petic'),
-          oQueFazer: 'Registre num rascunho diretrizes, objetivos, prioridades, indicadores e iniciativas e envie ao CGTIC, que aprova.',
+          oQueFazer: 'Diretrizes, objetivos, prioridades, indicadores e iniciativas, num rascunho que vai ao CGTIC, que aprova.',
           baseLegal: 'art. 11, § 1º',
           status: 'petic'
         }
@@ -297,21 +296,21 @@ const TRILHA_ADMIN: TrilhaPe = {
     },
     {
       rotulo: 'Acessos',
-      titulo: 'Dê acesso',
+      titulo: 'Dar acesso',
       resumo: 'Pedidos de acesso, papéis e o nível de cada órgão.',
       icone: 'manage_accounts',
       passos: [
         {
-          titulo: 'Responda aos pedidos e defina os papéis',
+          titulo: 'Responder aos pedidos e definir os papéis',
           rota: tela('pessoas'),
           oQueFazer: 'Papéis: administrador do módulo, equipe da SGDI, Secretaria do CGTIC, equipe do PDTIC e Consulta do PDTIC.',
           status: 'pedidos-acesso'
         },
         {
           // F3: neutro quanto ao modo dos níveis (no livre, o nível é calculado; no definido, o administrador escolhe)
-          titulo: 'Acompanhe o nível de cada órgão',
+          titulo: 'Acompanhar o nível de cada órgão',
           rota: tela('orgaos/niveis'),
-          oQueFazer: 'No modo livre, o nível sai do que o PDTIC tem; no definido, você o escolhe, com justificativa. Aqui também se ajusta '
+          oQueFazer: 'No modo livre, o nível sai do que o PDTIC tem; no definido, é escolhido, com justificativa. Aqui também se ajusta '
             + 'um passo, uma seção ou um campo para um órgão.',
           baseLegal: 'art. 9º, X, do Decreto nº 48.899/2026'
         }
@@ -319,7 +318,7 @@ const TRILHA_ADMIN: TrilhaPe = {
     },
     {
       rotulo: 'Acompanhamento',
-      titulo: 'Acompanhe os órgãos',
+      titulo: 'Acompanhar os órgãos',
       resumo: 'Painel, conformidade, árvore do PETIC-DF, PDTIC de cada órgão, inadimplências e planilhas consolidadas.',
       icone: 'insights',
       passos: [PAINEL, ARVORE_PETIC, ORGAOS, INADIMPLENCIA, CONSOLIDADO]
@@ -332,19 +331,19 @@ const TRILHA_ADMIN: TrilhaPe = {
 const TRILHA_SGDI: TrilhaPe = {
   perfil: 'sgdi',
   nome: 'Equipe da SGDI',
-  descricao: 'A equipe da SGDI acompanha os PDTICs de todos os órgãos, comenta os passos, registra notificações e inadimplências '
-    + 'e consolida o portfólio de TIC do GDF (arts. 9º e 11 do Decreto nº 48.899/2026).',
+  descricao: 'A equipe da SGDI acompanha os PDTICs de todos os órgãos, registra notificações e inadimplências e consolida o '
+    + 'portfólio de TIC do GDF (arts. 9º e 11 do Decreto nº 48.899/2026).',
   etapas: [
     {
       rotulo: 'Acompanhamento',
-      titulo: 'Acompanhe os órgãos',
+      titulo: 'Acompanhar os órgãos',
       resumo: 'Painel, conformidade, árvore do PETIC-DF, deliberações do CGTIC e planilhas consolidadas.',
       icone: 'insights',
       passos: [
         PAINEL,
         ARVORE_PETIC,
         {
-          titulo: 'Acompanhe as deliberações do CGTIC',
+          titulo: 'Acompanhar as deliberações do CGTIC',
           rota: tela('cgtic/historico'),
           oQueFazer: 'Os PDTICs dos órgãos e o PETIC-DF enviados ao comitê, com o ato de cada decisão.',
           baseLegal: 'art. 5º'
@@ -354,8 +353,8 @@ const TRILHA_SGDI: TrilhaPe = {
     },
     {
       rotulo: 'Órgãos',
-      titulo: 'Analise e cobre os órgãos',
-      resumo: 'PDTIC de cada órgão, comentários nos passos, notificações e inadimplências.',
+      titulo: 'Analisar os PDTICs dos órgãos',
+      resumo: 'PDTIC de cada órgão, notificações e inadimplências.',
       icone: 'fact_check',
       passos: [ORGAOS, INADIMPLENCIA]
     }
@@ -372,19 +371,19 @@ const TRILHA_CGTIC: TrilhaPe = {
   etapas: [
     {
       rotulo: 'Deliberação',
-      titulo: 'Registre as deliberações',
+      titulo: 'Registrar as deliberações',
       resumo: 'PDTICs e PETIC-DF enviados ao comitê e a decisão de cada um.',
       icone: 'gavel',
       passos: [
         {
-          titulo: 'Registre as decisões do comitê',
+          titulo: 'Registrar as decisões do comitê',
           rota: tela('cgtic/recebidos'),
           telas: [
             { rota: tela('cgtic/recebidos'), titulo: 'O que chegou para o comitê' },
             { rota: tela('cgtic/deliberacao'), titulo: 'Registro da deliberação' }
           ],
-          oQueFazer: 'Leia o que chegou (o PDF de cada PDTIC e o PETIC-DF) e registre a decisão da reunião: aprovado, com o ato e a data, '
-            + 'ou devolvido, com o que ajustar.',
+          oQueFazer: 'A decisão da reunião sobre o que chegou (o PDF de cada PDTIC e o PETIC-DF): aprovado, com o ato e a data, ou '
+            + 'devolvido, com o que ajustar.',
           baseLegal: 'arts. 5º e 10',
           status: 'deliberacoes'
         }
@@ -392,12 +391,12 @@ const TRILHA_CGTIC: TrilhaPe = {
     },
     {
       rotulo: 'Histórico',
-      titulo: 'Consulte o histórico',
+      titulo: 'Consultar o histórico',
       resumo: 'Decisões anteriores do comitê.',
       icone: 'history',
       passos: [
         {
-          titulo: 'Consulte o histórico das deliberações',
+          titulo: 'Consultar o histórico das deliberações',
           rota: tela('cgtic/historico'),
           oQueFazer: 'Inclui o que o comitê pediu em cada devolução.',
           baseLegal: 'art. 10'
@@ -409,8 +408,8 @@ const TRILHA_CGTIC: TrilhaPe = {
 
 // ── Órgão: equipe (pe_orgao) e consulta (pe_orgao_consulta) ─────────────────
 
-/** O que cabe ao órgão (a trilha dele vem do modelo configurado; este texto não muda com o nível). */
-const DESCRICAO_TRILHA_ORGAO = 'Seu órgão elabora e mantém atualizado o Plano Diretor de TIC (PDTIC), alinhado ao PETIC-DF e ao Plano de '
+/** A descrição do passo a passo do órgão (a trilha dele vem do modelo configurado; este texto não muda com o nível). */
+const DESCRICAO_TRILHA_ORGAO = 'O órgão elabora e mantém atualizado o Plano Diretor de TIC (PDTIC), alinhado ao PETIC-DF e ao Plano de '
   + 'Contratações Anual, com os nove conteúdos mínimos do decreto. O comitê interno de TIC (SGTIC) aprova, o órgão comunica '
   + 'à SGDI e o CGTIC delibera (arts. 5º, 8º e 12).';
 
@@ -454,6 +453,33 @@ export function trilhaDoOrgao(resolvida: PeTrilhaOrgao): TrilhaPe {
       };
     })
   };
+}
+
+/**
+ * 2026-12-03 (considerações da SBGP): os dois blocos do passo a passo do órgão,
+ * pelas chaves das etapas do modelo ("Preparação, diagnóstico e planejamento",
+ * etapas 1 a 3; "Acompanhamento", 4 a 7). Sem as chaves, pela posição. As trilhas
+ * centrais não têm blocos: um bloco sem título com todas as etapas.
+ */
+export interface BlocoTrilhaPe {
+  titulo: string | null;
+  /** Índices das etapas do bloco, na ordem. */
+  etapas: number[];
+}
+
+export const BLOCO_PLANEJAMENTO_PE = 'Preparação, diagnóstico e planejamento';
+export const BLOCO_ACOMPANHAMENTO_PE = 'Acompanhamento';
+const ETAPAS_DO_PLANEJAMENTO = /^(prepar|diagn|planejamento$)/;
+
+export function blocosDaTrilha(trilha: TrilhaPe, resolvida: PeTrilhaOrgao | null | undefined): BlocoTrilhaPe[] {
+  const indices = trilha.etapas.map((_, i) => i);
+  if (trilha.perfil !== 'orgao') return [{ titulo: null, etapas: indices }];
+  const chaves = resolvida?.Etapas.map(e => (e.Chave ?? '').toLowerCase()) ?? [];
+  const doPlanejamento = (i: number) => (chaves[i] ? ETAPAS_DO_PLANEJAMENTO.test(chaves[i]) : i < 3);
+  return [
+    { titulo: BLOCO_PLANEJAMENTO_PE, etapas: indices.filter(doPlanejamento) },
+    { titulo: BLOCO_ACOMPANHAMENTO_PE, etapas: indices.filter(i => !doPlanejamento(i)) }
+  ].filter(b => b.etapas.length > 0);
 }
 
 const TRILHAS: Record<PerfilCentralPe, TrilhaPe> = {

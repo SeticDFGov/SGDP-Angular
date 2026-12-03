@@ -12,9 +12,8 @@
       <span class="material-icons text-purple-600" aria-hidden="true">stairs</span>
       <strong>{{ frase }}</strong>
     </p>
-    <!-- F3 (correções): a régua do servidor; a forma mais completa vale pela mais simples -->
-    <p class="text-xs text-gray-500 italic mt-1">O PDTIC alcança um nível quando todos os passos que ele pede estão feitos, na forma daquele
-      nível ou numa mais completa.</p>
+    <!-- F3 (correções): a régua do servidor (desde 2026-12-03, sem a frase das formas: o "não se aplica" conta como atendido) -->
+    <p class="text-xs text-gray-500 italic mt-1">O PDTIC alcança um nível quando tem tudo o que o nível pede.</p>
     <p *ngIf="noUltimoNivel" class="mt-2 text-sm text-gray-700">O PDTIC tem tudo o que o nível mais completo pede.</p>
 
     <ng-container *ngIf="queFalta">

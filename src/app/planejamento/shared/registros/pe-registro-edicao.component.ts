@@ -17,6 +17,7 @@ interface ErroListado {
 }
 
 const SEM_VINCULOS: PeVinculo[] = [];
+const SEM_MARCAS: ReadonlySet<string> = new Set();
 
 /** A classe da célula de cada largura (as regras ficam no CSS deste componente, que vai no pacote lazy). */
 const CLASSE_CELULA = { estreita: 'pe-campo-estreita', media: 'pe-campo-media', larga: 'pe-campo-larga' } as const;
@@ -54,6 +55,10 @@ const CSS_GRADE = `
  *   campo aparece no alto. No formulário, 409 no POST (alguém criou antes) pede
  *   à tela para recarregar (`conflito`).
  * - `alterado` avisa a tela quando há mudança não salva (para perguntar antes de sair).
+ * - Campo a campo (2026-12-03, só no PDTIC): o campo opcional que aceita ganha "Não
+ *   se aplica" embaixo (`podeMarcarNsa`; quem grava é a seção, pelo `marcarNsa`); o
+ *   campo marcado fica só com o rótulo, cinza, a marca em texto e "Desfazer", e não
+ *   é conferido. No painel da tabela, a marca vale para a coluna e só aparece.
  * - E8: os campos em grade, pela largura de cada um (`larguraNoFormulario`: a do
  *   modelo, senão a do tipo), com até 2 por linha no painel lateral (`emPainel`).
  */
@@ -79,6 +84,13 @@ export class PeRegistroEdicaoComponent implements OnChanges, AfterViewChecked, O
   @Input() mostrarCancelar = false;
   /** No painel lateral da tabela: até 2 campos por linha. */
   @Input() emPainel = false;
+  /** Campo a campo: os campos marcados "não se aplica" (pela chave). */
+  @Input() camposNsa: ReadonlySet<string> = SEM_MARCAS;
+  /** Quem está logado marca e desfaz o "não se aplica" dos campos (no formulário; no painel da tabela, não). */
+  @Input() podeMarcarNsa = false;
+  /** A marca sendo gravada (a chave do campo; '' é a seção): os botões ficam ocupados. */
+  @Input() marcandoNsa: string | null = null;
+  @Output() readonly marcarNsa = new EventEmitter<{ campo: string; marcar: boolean }>();
   @Output() readonly salvou = new EventEmitter<PeRegistro>();
   @Output() readonly cancelou = new EventEmitter<void>();
   @Output() readonly alterado = new EventEmitter<boolean>();
@@ -136,12 +148,26 @@ export class PeRegistroEdicaoComponent implements OnChanges, AfterViewChecked, O
 
   get listaErros(): ErroListado[] {
     return this.secao.Campos
-      .filter(c => !!this.erros[c.Chave])
+      .filter(c => !!this.erros[c.Chave] && !this.camposNsa.has(c.Chave))
       .map(c => ({ chave: c.Chave, rotulo: c.Rotulo, mensagem: this.erros[c.Chave] }));
   }
 
   idDo(campo: PeCampoRegistro): string {
     return `${this.prefixoId}-${campo.Chave}`;
+  }
+
+  /** O botão "Não se aplica" do campo (quem marca, no campo opcional que aceita). */
+  mostraNsa(campo: PeCampoRegistro): boolean {
+    return this.podeMarcarNsa && !!campo.AceitaNaoSeAplica;
+  }
+
+  idNsa(campo: PeCampoRegistro): string {
+    return `${this.prefixoId}-nsa-${campo.Chave}`;
+  }
+
+  pedirNsa(campo: PeCampoRegistro, marcar: boolean): void {
+    if (this.marcandoNsa !== null) return;
+    this.marcarNsa.emit({ campo: campo.Chave, marcar });
   }
 
   /** A célula do campo na grade, pela largura dele. */
@@ -243,6 +269,8 @@ export class PeRegistroEdicaoComponent implements OnChanges, AfterViewChecked, O
   private conferirTudo(): Record<string, string> {
     const erros: Record<string, string> = {};
     for (const campo of this.secao.Campos) {
+      // O campo marcado "não se aplica" não é pedido nem conferido
+      if (this.camposNsa.has(campo.Chave)) continue;
       const erro = erroDoCampo(campo, this.estado.valores[campo.Chave], this.estado.vinculos[campo.Chave]);
       if (erro) erros[campo.Chave] = erro;
     }

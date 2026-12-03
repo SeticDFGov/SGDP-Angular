@@ -7,6 +7,32 @@
     </button>
   </div>
 
+  <!-- Campo a campo: os campos que não se aplicam valem para a coluna inteira (quem só lê vê a lista) -->
+  <div *ngIf="rotulosNsa || (podeMarcarNsa && camposComNsa.length > 0)" class="text-sm text-gray-600">
+    <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+      <p *ngIf="rotulosNsa as r">Não se aplica nesta tabela: {{ r }}.</p>
+      <button *ngIf="podeMarcarNsa && camposComNsa.length > 0" type="button" (click)="listaNsaAberta = !listaNsaAberta"
+              [attr.aria-expanded]="listaNsaAberta" [attr.aria-controls]="prefixoId + '-nsa-campos'"
+              class="inline-flex items-center gap-1 text-xs text-gray-700 underline hover:text-gray-900">
+        <span class="material-icons text-sm" aria-hidden="true">{{ listaNsaAberta ? 'expand_less' : 'expand_more' }}</span> Campos que não se aplicam
+      </button>
+    </div>
+    <ul *ngIf="listaNsaAberta" [id]="prefixoId + '-nsa-campos'" class="mt-2 divide-y divide-gray-100 border border-gray-200 rounded-lg">
+      <li *ngFor="let c of camposComNsa; trackBy: porChave" class="px-3 py-2 flex flex-wrap items-center justify-between gap-2"
+          [ngClass]="marcadoNsa(c) ? 'bg-gray-50 text-gray-600' : 'text-gray-800'">
+        <span>{{ c.Rotulo }}<ng-container *ngIf="marcadoNsa(c)">: não se aplica</ng-container></span>
+        <button *ngIf="!marcadoNsa(c)" type="button" [id]="prefixoId + '-nsa-' + c.Chave" (click)="pedirNsa(c, true)"
+                [attr.aria-disabled]="marcandoNsa !== null || null" [attr.aria-label]="'Não se aplica: ' + c.Rotulo"
+                class="inline-flex items-center gap-1 text-xs text-gray-700 underline hover:text-gray-900">
+          <span class="material-icons text-sm" aria-hidden="true">block</span> {{ marcandoNsa === c.Chave ? 'Gravando...' : 'Não se aplica' }}
+        </button>
+        <button *ngIf="marcadoNsa(c)" type="button" [id]="prefixoId + '-nsa-' + c.Chave + '-desfazer'" (click)="pedirNsa(c, false)"
+                [attr.aria-disabled]="marcandoNsa !== null || null" [attr.aria-label]="'Desfazer o não se aplica: ' + c.Rotulo"
+                class="text-xs text-gray-700 underline hover:text-gray-900">{{ marcandoNsa === c.Chave ? 'Gravando...' : 'Desfazer' }}</button>
+      </li>
+    </ul>
+  </div>
+
   <!-- Não deu para apagar: a mensagem do servidor diz quem liga a este registro. O quadro recebe o foco,
        sem aviso falado à parte, que o leria duas vezes (F1, C31) -->
   <div *ngIf="avisoApagar" [id]="prefixoId + '-aviso-apagar'" tabindex="-1"
@@ -100,12 +126,12 @@
         Este registro veio do decreto: não se edita nem se apaga.
       </p>
 
-      <app-pe-registro-edicao *ngIf="!p.leitura" [secao]="dados.Secao" [registro]="p.registro" [fonte]="fonte" [emPainel]="true"
+      <app-pe-registro-edicao *ngIf="!p.leitura" [secao]="dados.Secao" [registro]="p.registro" [fonte]="fonte" [emPainel]="true" [camposNsa]="camposNsa"
                               [prefixoId]="prefixoId + '-painel'" [rotuloSalvar]="p.registro ? 'Salvar' : 'Incluir'" [mostrarCancelar]="true"
                               (salvou)="aoSalvar($event)" (cancelou)="fecharPainel()" (alterado)="aoAlterar($event)"></app-pe-registro-edicao>
 
       <ng-container *ngIf="p.leitura && p.registro">
-        <app-pe-registro-leitura [secao]="dados.Secao" [registro]="p.registro"></app-pe-registro-leitura>
+        <app-pe-registro-leitura [secao]="dados.Secao" [registro]="p.registro" [camposNsa]="camposNsa"></app-pe-registro-leitura>
         <div class="mt-5 flex justify-end">
           <button type="button" (click)="fecharPainel()"
                   class="px-4 py-2 rounded-lg border border-gray-300 bg-white text-sm font-medium text-gray-700 hover:bg-gray-50">Fechar</button>

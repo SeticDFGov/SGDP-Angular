@@ -9,6 +9,7 @@ import {
   PgiaDesignacaoAtualizarForm,
   PgiaDesignacaoForm,
   PgiaMeuOrgao,
+  PgiaNecessidadesPdtic,
   PgiaOrgao,
   PgiaOrgaoDadosForm,
   PgiaPessoa,
@@ -41,6 +42,14 @@ export class PgiaOrgaoService {
   /** `contexto`: a situação da trilha consulta em segundo plano (sem o indicador de carregamento). */
   getMeuOrgao(contexto?: HttpContext): Observable<PgiaMeuOrgao> {
     return this.http.get<PgiaMeuOrgao>(`${this.apiUrl}/meu-orgao`, { headers: this.getHeaders(), context: contexto });
+  }
+
+  /**
+   * Necessidades do PDTIC do órgão (Governança Estratégica), para a ligação opcional no
+   * cadastro de sistemas e de contratos de IA. Sem PDTIC, a lista vem vazia com o motivo.
+   */
+  listarNecessidadesPdtic(orgaoId: number): Observable<PgiaNecessidadesPdtic> {
+    return this.http.get<PgiaNecessidadesPdtic>(`${this.apiUrl}/${orgaoId}/necessidades-pdtic`, { headers: this.getHeaders() });
   }
 
   listarOrgaos(): Observable<PgiaOrgao[]> {

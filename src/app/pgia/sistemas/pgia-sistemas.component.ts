@@ -15,6 +15,7 @@ import { PgiaAnexoComponent } from '../shared/pgia-anexo.component';
 import { Observable, forkJoin, of } from 'rxjs';
 import { PgiaDocumentoService } from '../services/pgia-documento.service';
 import { mensagemDoErro } from '../shared/mensagem-erro';
+import { PgiaNecessidadePdticComponent, PgiaNecessidadePdticGravada } from '../shared/pgia-necessidade-pdtic.component';
 import {
   BASES_LEGAIS_LGPD,
   ESCOPOS_DADOS,
@@ -49,7 +50,7 @@ export const MAXIMO_OUTROS_RISCOS = 20;
 @Component({
   selector: 'app-pgia-sistemas',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, CitaDecretoDirective, PgiaAnexoComponent],
+  imports: [CommonModule, FormsModule, RouterModule, CitaDecretoDirective, PgiaAnexoComponent, PgiaNecessidadePdticComponent],
   templateUrl: './pgia-sistemas.component.html'
 })
 export class PgiaSistemasComponent implements OnInit {
@@ -230,7 +231,8 @@ export class PgiaSistemasComponent implements OnInit {
       AvisoInteracaoIa: null as boolean | null,
       IdentificadorAutenticidade: null as boolean | null,
       ProcessoSei: '',
-      ComunicadoSgdiEm: ''
+      ComunicadoSgdiEm: '',
+      NecessidadePdticId: null as number | null
     };
   }
 
@@ -357,7 +359,8 @@ export class PgiaSistemasComponent implements OnInit {
       AvisoInteracaoIa: sistema.AvisoInteracaoIa,
       IdentificadorAutenticidade: sistema.IdentificadorAutenticidade,
       ProcessoSei: sistema.ProcessoSei ?? '',
-      ComunicadoSgdiEm: sistema.ComunicadoSgdiEm ?? ''
+      ComunicadoSgdiEm: sistema.ComunicadoSgdiEm ?? '',
+      NecessidadePdticId: sistema.NecessidadePdticId ?? null
     };
 
     // As respostas da classificação vigente vêm marcadas, com os "nenhuma".
@@ -883,7 +886,20 @@ export class PgiaSistemasComponent implements OnInit {
       AvisoInteracaoIa: this.form.AvisoInteracaoIa,
       IdentificadorAutenticidade: this.form.IdentificadorAutenticidade,
       ProcessoSei: this.textoOuNulo(this.form.ProcessoSei),
-      ComunicadoSgdiEm: this.form.ComunicadoSgdiEm || null
+      ComunicadoSgdiEm: this.form.ComunicadoSgdiEm || null,
+      NecessidadePdticId: this.form.NecessidadePdticId
+    };
+  }
+
+  /** A necessidade do PDTIC gravada no sistema em edição (o retrato), para o campo da ligação. */
+  get necessidadeGravada(): PgiaNecessidadePdticGravada | null {
+    const s = this.emEdicao;
+    if (!s?.NecessidadePdticId || !s.NecessidadePdticDescricao) return null;
+    return {
+      Id: s.NecessidadePdticId,
+      Codigo: s.NecessidadePdticCodigo ?? null,
+      Descricao: s.NecessidadePdticDescricao,
+      Versao: s.NecessidadePdticVersao ?? null
     };
   }
 

@@ -5,7 +5,7 @@ import { Title } from '@angular/platform-browser';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Subscription } from 'rxjs';
 import {
-  PeAndamentoEtapa, PeAprovacaoResumo, PeCiclo, PeComentarioAberto, PeConformidadeOrgao, PeDeliberacao, PeDocumentoResumo,
+  PeAndamentoEtapa, PeAprovacaoResumo, PeCiclo, PeConformidadeOrgao, PeDeliberacao, PeDocumentoResumo,
   PeFaltaNivel, PeInadimplencia, PeNaoSeAplicaResumo, PeNivelAlcancado, PePdtic, PeResumoOrgao
 } from '../../../api/planejamento/interface';
 import { NotificationService } from '../../core/services/notification.service';
@@ -61,8 +61,8 @@ interface ItemConformidadePagina {
  *   PETIC-DF e as notificações do órgão.
  * - O PDTIC e as versões; o nível com o histórico; o andamento por etapa (com o
  *   próximo passo); a conformidade item a item (texto e ícone, o detalhe e a base
- *   com a dica); o "não se aplica" com as justificativas; os comentários abertos
- *   (com o link para o passo); as aprovações; as deliberações do CGTIC (com o PDF
+ *   com a dica); o "não se aplica" dos passos, com as justificativas, e o das
+ *   seções e dos campos (desde 2026-12-03); as aprovações; as deliberações do CGTIC (com o PDF
  *   enviado); os documentos gerados (baixar); os ciclos; as notificações da SGDI.
  *
  * Os papéis globais e o admin do SGDP veem a de qualquer órgão; a equipe e a
@@ -199,7 +199,7 @@ export class PeOrgaoPaginaComponent implements OnInit {
       Versoes: bruto?.Versoes ?? [],
       Andamento: bruto?.Andamento ?? [],
       NaoSeAplica: bruto?.NaoSeAplica ?? [],
-      ComentariosAbertos: bruto?.ComentariosAbertos ?? [],
+      NaoSeAplicaItens: bruto?.NaoSeAplicaItens ?? [],
       Aprovacoes: bruto?.Aprovacoes ?? [],
       Deliberacoes: bruto?.Deliberacoes ?? [],
       Documentos: bruto?.Documentos ?? [],
@@ -380,11 +380,6 @@ export class PeOrgaoPaginaComponent implements OnInit {
     if (!n) return '-';
     if (n.AlcancadoNome?.trim()) return n.AlcancadoNome.trim();
     return n.Motivo?.trim() ? 'Não calculado' : 'Sem nível alcançado';
-  }
-
-  /** O passo do comentário (pelo id do passo; senão, pelo número). */
-  abrirPassoDoComentario(c: PeComentarioAberto): void {
-    this.abrirNaTrilha(p => p.doOrgao?.Id === c.PassoId || (!!c.PassoNumero && p.numero === c.PassoNumero));
   }
 
   /**

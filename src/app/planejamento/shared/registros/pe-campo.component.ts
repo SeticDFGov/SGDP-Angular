@@ -289,7 +289,7 @@ export class PeCampoComponent implements OnChanges {
   }
 
   tirarArquivo(): void {
-    this.avisoArquivo = 'O arquivo sai do registro quando você salvar.';
+    this.avisoArquivo = 'O arquivo sai do registro ao salvar.';
     this.mudar(null);
   }
 

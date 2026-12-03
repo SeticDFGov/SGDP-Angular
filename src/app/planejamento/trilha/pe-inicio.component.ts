@@ -25,7 +25,7 @@ import { PeInadimplenciasOrgaoComponent } from '../inadimplencia/pe-inadimplenci
 import { PeNivelPdticComponent } from '../pdtic/pe-nivel-pdtic.component';
 import { EstadoTrilhaPe, PeTrilhaEstadoService } from './pe-trilha-estado.service';
 import { EstadoPassoPe, StatusPassoPe } from './pe-trilha-status.service';
-import { ATALHOS_ACOMPANHAMENTO, ATALHOS_REFERENCIAIS, PassoNumeradoPe, rotaPaginaOrgao, rotuloGuia } from './pe-trilhas';
+import { ATALHOS_ACOMPANHAMENTO, ATALHOS_REFERENCIAIS, PassoNumeradoPe, blocosDaTrilha, rotaPaginaOrgao, rotuloGuia } from './pe-trilhas';
 import { papelPlanejamentoDeOrgao, rotuloCurtoPapelPlanejamento } from '../../core/acessos/papeis-planejamento';
 
 /** Link para um passo da trilha à vista. */
@@ -138,6 +138,25 @@ export class PeInicioComponent implements OnInit, AfterViewChecked {
     return this.estado?.passos.filter(p => p.etapa === indice) ?? [];
   }
 
+  /** A ajuda "Como usar o passo a passo" à vista (abre e fecha). */
+  ajudaAberta = false;
+
+  /**
+   * 2026-12-03: o bloco que começa na etapa (no passo a passo do órgão, "Preparação,
+   * diagnóstico e planejamento" na 1 e "Acompanhamento" na 4), para o título do bloco
+   * na lista das etapas; null nas demais e nas trilhas centrais.
+   */
+  blocoQueComeca(indice: number): string | null {
+    const e = this.estado;
+    if (!e?.trilha) return null;
+    if (e.trilha !== this.cacheBlocos.trilha) {
+      this.cacheBlocos = { trilha: e.trilha, inicio: new Map(blocosDaTrilha(e.trilha, e.trilhaOrgao).filter(b => b.titulo).map(b => [b.etapas[0], b.titulo!])) };
+    }
+    return this.cacheBlocos.inicio.get(indice) ?? null;
+  }
+
+  private cacheBlocos: { trilha: unknown; inicio: Map<number, string> } = { trilha: null, inicio: new Map() };
+
   status(passo: PassoNumeradoPe): StatusPassoPe | null {
     return this.estadoService.statusDoPasso(passo);
   }
@@ -248,7 +267,7 @@ export class PeInicioComponent implements OnInit, AfterViewChecked {
     return this.estado?.situacao?.andamento?.Nivel ?? null;
   }
 
-  /** O nível alcançado no bloco "Seu acesso" (no lugar do nível do órgão, no modo livre). */
+  /** O nível alcançado no bloco "Acesso" (no lugar do nível do órgão, no modo livre). */
   get textoNivelAlcancado(): string {
     if (this.estado?.cargaPdtic === 'sem-pdtic') return 'Nenhum ainda: o PDTIC não começou';
     const nome = nomeDoNivelAlcancado(this.nivelAlcancado);
@@ -260,7 +279,7 @@ export class PeInicioComponent implements OnInit, AfterViewChecked {
   get rotuloOrgao(): string {
     const papel = this.estado?.meuPapel;
     if (this.estado?.adminGeral || !papelPlanejamentoDeOrgao(papel?.Papel)) return 'Todos os órgãos';
-    if (!papel?.OrgaoId) return 'Nenhum órgão ligado à sua unidade';
+    if (!papel?.OrgaoId) return 'Nenhum órgão ligado à unidade';
     return [papel.OrgaoSigla, papel.OrgaoNome].filter(Boolean).join(' · ');
   }
 
@@ -279,8 +298,8 @@ export class PeInicioComponent implements OnInit, AfterViewChecked {
     const e = this.estado;
     if (e?.orgaoVisto !== null) {
       return this.podeRegistrarExterno
-        ? 'A equipe do PDTIC começa o PDTIC, no passo a passo do órgão. Como administrador do SGDP, você pode registrar aqui um PDTIC já aprovado fora do sistema.'
-        : 'A equipe do PDTIC começa o PDTIC, no passo a passo do órgão. Aqui você só lê.';
+        ? 'A equipe do PDTIC começa o PDTIC, no passo a passo do órgão. O administrador do SGDP pode registrar aqui um PDTIC já aprovado fora do sistema.'
+        : 'A equipe do PDTIC começa o PDTIC, no passo a passo do órgão. Aqui, só leitura.';
     }
     return 'A equipe do PDTIC começa o PDTIC. O papel de consulta só lê.';
   }
@@ -468,8 +487,7 @@ export class PeInicioComponent implements OnInit, AfterViewChecked {
 
   /**
    * A linha do passo na lista das etapas: obrigatório ou opcional (no nível, no modo
-   * definido), conteúdo mínimo, a forma (no modo livre, quando o passo tem mais de
-   * uma) e o ajuste para o órgão.
+   * definido), conteúdo mínimo e o ajuste para o órgão.
    */
   linhaDoPasso(passo: PassoNumeradoPe): string {
     const d = passo.doOrgao;
@@ -478,9 +496,6 @@ export class PeInicioComponent implements OnInit, AfterViewChecked {
     if (this.modoLivre) partes.push(this.ehObrigatorio(passo) ? 'Obrigatório' : 'Opcional');
     else partes.push(`${d.Situacao === 'obrigatorio' ? 'Obrigatório' : 'Opcional'} neste nível`);
     if (d.Travado) partes.push('conteúdo mínimo do PDTIC');
-    if (this.modoLivre && d.Detalhe && (d.OpcoesDetalhe?.length ?? 0) > 1) {
-      partes.push(`forma do nível ${d.Detalhe.NivelNome}${d.DetalheEscolhido ? ', escolhida pelo órgão' : ''}`);
-    }
     if (d.AjustadoParaOrgao) partes.push('ajustado para este órgão');
     return partes.join(' · ');
   }

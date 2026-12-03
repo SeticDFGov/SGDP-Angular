@@ -1,15 +1,11 @@
 <div citaPlanejamento class="tela-pgia max-w-6xl mx-auto space-y-5">
 
   <div class="bg-white rounded-lg shadow p-6">
-    <h2 class="text-base font-semibold text-gray-900 mb-1">PDTICs dos órgãos</h2>
-    <p class="text-sm text-gray-700 leading-relaxed">
-      Abra o passo a passo do órgão para ler o PDTIC e comentar os passos. Comentário aberto mantém o passo em atenção (art. 9º, IX,
-      do Decreto nº 48.899/2026).
-    </p>
+    <h2 class="text-base font-semibold text-gray-900">PDTICs dos órgãos</h2>
   </div>
 
   <div *ngIf="erroPapel" role="alert" class="bg-red-50 border border-red-200 text-red-900 rounded-lg p-5 text-sm leading-relaxed">
-    <p class="font-semibold">Não foi possível conferir o seu papel na Governança Estratégica.</p>
+    <p class="font-semibold">Não foi possível conferir o papel na Governança Estratégica.</p>
     <button type="button" (click)="tentarPapelDeNovo()"
             class="mt-3 inline-flex items-center gap-1.5 px-4 py-2 rounded-md border border-red-300 bg-white text-sm font-semibold text-red-700 hover:bg-red-50">
       <span class="material-icons text-base" aria-hidden="true">refresh</span> Tentar de novo
@@ -18,8 +14,8 @@
 
   <div *ngIf="podeVer === false && !erroPapel" class="flex items-start gap-3 bg-amber-50 border border-amber-200 text-amber-900 rounded-lg p-5 text-sm leading-relaxed">
     <span class="material-icons text-amber-600" aria-hidden="true">lock</span>
-    <p>A lista de todos os PDTICs é da SGDI, do administrador do módulo e da Secretaria do CGTIC. O PDTIC do seu órgão está no seu
-      passo a passo.</p>
+    <p>A lista de todos os PDTICs é da SGDI, do administrador do módulo e da Secretaria do CGTIC. O PDTIC do órgão está no passo
+      a passo do órgão.</p>
   </div>
 
   <div *ngIf="podeVer" class="bg-white rounded-lg shadow p-6">

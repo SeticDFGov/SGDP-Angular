@@ -5,7 +5,7 @@
     registrado.
   </p>
   <p *ngIf="modo === 'encerrar-admin'" class="text-sm text-gray-700 leading-relaxed mt-1">
-    A vigência do PDTIC {{ pdtic.Versao }} terminou em {{ fimVigencia }}. Você pode encerrá-lo, com o motivo: ele fica só para
+    A vigência do PDTIC {{ pdtic.Versao }} terminou em {{ fimVigencia }}. Ele pode ser encerrado, com o motivo, e fica só para
     consulta.
   </p>
   <p *ngIf="modo === 'revisao-avaliacao'" class="text-sm text-gray-700 leading-relaxed mt-1">
@@ -51,7 +51,7 @@
           <ul class="list-disc ml-5 mt-1 space-y-1">
             <li>as aprovações, o envio e a publicação: a versão nova passa por eles de novo;</li>
             <li>os ciclos de monitoramento e de avaliação, com os registros de cada um;</li>
-            <li>os comentários da SGDI, as deliberações do CGTIC e os PDFs já gerados.</li>
+            <li>as deliberações do CGTIC e os PDFs já gerados.</li>
           </ul>
           <p class="mt-3">A versão {{ pdtic.Versao }} continua valendo{{ pdtic.Situacao === 'em_acompanhamento' ? ', e o acompanhamento dela segue,' : '' }}
             até o CGTIC aprovar a {{ versaoNova }}. Depois disso, ela fica como substituída.</p>

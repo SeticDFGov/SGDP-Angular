@@ -28,6 +28,8 @@ export class PeRegistroLeituraComponent {
 
   @Input({ required: true }) secao!: PeSecaoDoDono;
   @Input({ required: true }) registro!: PeRegistro;
+  /** Campo a campo (2026-12-03): os campos marcados "não se aplica" no PDTIC (a marca aparece no lugar do valor). */
+  @Input() camposNsa: ReadonlySet<string> = new Set();
 
   baixando = false;
 

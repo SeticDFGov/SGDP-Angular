@@ -11,7 +11,7 @@ import {
   SituacaoEfetiva, campoNaoDesliga, campoTravadoPorSi, chaveAjuste, modeloOrdenado, situacaoNoNivel
 } from '../shared/pe-modelo-arvore';
 import { mensagemErroPe } from '../shared/pe-erros';
-import { modoDosNiveis, nivelDaFormaPadrao, situacaoLivreDoPasso } from '../shared/pe-niveis-rotulos';
+import { modoDosNiveis, situacaoLivreDoItem, situacaoLivreDoPasso } from '../shared/pe-niveis-rotulos';
 import { PeModeloService } from '../services/pe-modelo.service';
 import { PeOrgaosService } from '../services/pe-orgaos.service';
 
@@ -39,8 +39,9 @@ const MAX_JUSTIFICATIVA = 500;
  *
  * F3: no modo livre, a coluna da situação sem ajuste mostra a do modo livre: o
  * passo, obrigatório no nível base ou opcional só em outro nível; a seção e o
- * campo, a situação na forma do passo (a que o órgão escolheu, vinda do passo a
- * passo dele; senão a padrão). Sem "Trocar nível" (o nível é calculado).
+ * campo, campo a campo (desde 2026-12-03): obrigatório no nível mínimo do passo,
+ * opcional quando ligado em outro nível do passo. Sem "Trocar nível" (o nível é
+ * calculado).
  */
 @Component({
   selector: 'app-pe-orgao-ajustes',
@@ -69,8 +70,6 @@ export class PeOrgaoAjustesComponent implements OnChanges, AfterViewChecked {
   modelo: PeModelo | null = null;
   /** F3: o modo dos níveis (do GET modelo; sem o campo, o definido). */
   modo: PeModoNiveis = 'definido';
-  /** F3 (modo livre): a forma que o órgão escolheu em cada passo (id do passo para o id do nível). */
-  private formas = new Map<number, number>();
   carregando = false;
   erroCarga = false;
   salvando = false;
@@ -96,8 +95,6 @@ export class PeOrgaoAjustesComponent implements OnChanges, AfterViewChecked {
       next: ({ modelo, ajustes }) => {
         this.modelo = modeloOrdenado(modelo);
         this.modo = modoDosNiveis(modelo);
-        this.formas = new Map();
-        if (this.modo === 'livre') this.carregarFormas();
         this.indexarNomes();
         this.aplicarAjustes(ajustes);
         // Abre os passos que têm ajuste dentro, para o que já foi ajustado ficar à vista
@@ -120,35 +117,6 @@ export class PeOrgaoAjustesComponent implements OnChanges, AfterViewChecked {
 
   get modoLivre(): boolean {
     return this.modo === 'livre';
-  }
-
-  /** F3 (modo livre): as formas que o órgão escolheu, pelo passo a passo dele (sem ele, valem as padrão). */
-  private carregarFormas(): void {
-    const orgaoId = this.orgao.OrgaoId;
-    this.modeloService.trilha(orgaoId).subscribe({
-      next: trilha => {
-        if (orgaoId !== this.orgao.OrgaoId) return;
-        const mapa = new Map<number, number>();
-        for (const etapa of trilha?.Etapas ?? []) {
-          for (const passo of etapa.Passos ?? []) {
-            if (passo.Detalhe && passo.DetalheEscolhido) mapa.set(passo.Id, passo.Detalhe.NivelId);
-          }
-        }
-        this.formas = mapa;
-      },
-      error: () => undefined
-    });
-  }
-
-  /** F3 (modo livre): o nível da forma do passo (a escolhida pelo órgão; senão a padrão). */
-  private nivelDaForma(passo: PePassoModelo): number | null {
-    return this.formas.get(passo.Id) ?? nivelDaFormaPadrao(passo, this.modelo?.Niveis ?? []);
-  }
-
-  /** F3 (modo livre): o nome da forma que o órgão escolheu para o passo (null: segue a padrão). */
-  formaEscolhida(passo: PePassoModelo): string | null {
-    const id = this.formas.get(passo.Id);
-    return id === undefined ? null : this.modelo?.Niveis.find(n => n.Id === id)?.Nome ?? null;
   }
 
   private indexarNomes(): void {
@@ -235,16 +203,15 @@ export class PeOrgaoAjustesComponent implements OnChanges, AfterViewChecked {
 
   /**
    * A situação do item sem o ajuste: no modo definido, a do nível do órgão; no livre
-   * (F3), a do modo livre (o passo pela regra do nível base; a seção e o campo, na
-   * forma do passo).
+   * (F3), a do modo livre (o passo pela regra do nível base; a seção e o campo, campo
+   * a campo, pelos níveis do passo).
    */
   semAjuste(tipo: PeAlvoAjuste, item: PePassoModelo | PeSecaoModelo | PeCampoModelo): PeSituacao {
     if (!this.modoLivre) return situacaoNoNivel(item, this.nivelId);
     const niveis = this.modelo?.Niveis ?? [];
     if (tipo === 'passo') return situacaoLivreDoPasso(item as PePassoModelo, niveis);
     const passo = this.parentes.get(chaveAjuste(tipo, item.Id))?.passo;
-    const forma = passo ? this.nivelDaForma(passo) : null;
-    return forma === null ? 'desligado' : situacaoNoNivel(item, forma);
+    return passo ? situacaoLivreDoItem(passo, item, niveis) : 'desligado';
   }
 
   rotulo(situacao: string): string {

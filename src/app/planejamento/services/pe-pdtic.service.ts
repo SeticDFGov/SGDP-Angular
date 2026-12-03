@@ -7,8 +7,6 @@ import { semCarregamento } from '../../core/carregamento/sem-carregamento';
 import {
   PaginaPePdtics,
   PeAndamentoPdtic,
-  PeComentario,
-  PeComentarioForm,
   PeEncerrarForm,
   PeFormatoPlanilha,
   PeNaoSeAplicaForm,
@@ -26,7 +24,7 @@ import {
 /**
  * PDTIC de cada órgão (api/planejamento/pdtic): o PDTIC atual, a abertura, a
  * situação dos passos, o "não se aplica", os temas das ações, os sistemas de IA
- * do PGIA, os comentários e as planilhas consolidadas. Os registros de cada
+ * do PGIA, o "não se aplica" das seções e dos campos e as planilhas consolidadas. Os registros de cada
  * seção vão pelo `PeRegistrosService` (dono `pdtic`).
  *
  * E7 (caminho da aprovação): as versões do órgão, a prévia do envio, o envio ao
@@ -164,20 +162,6 @@ export class PePdticService {
   /** O inventário de sistemas de IA do órgão no PGIA (só leitura). */
   sistemasIaPgia(id: number): Observable<PeSistemaIaPgia[]> {
     return this.http.get<PeSistemaIaPgia[]>(`${this.apiUrl}/pdtic/${id}/ia/pgia`);
-  }
-
-  /** Comentários de um passo (os de primeiro nível, cada um com as respostas). */
-  comentarios(id: number, passoId: number): Observable<PeComentario[]> {
-    const params = new HttpParams().set('passoId', passoId);
-    return this.http.get<PeComentario[]>(`${this.apiUrl}/pdtic/${id}/comentarios`, { params });
-  }
-
-  comentar(id: number, form: PeComentarioForm): Observable<unknown> {
-    return this.http.post(`${this.apiUrl}/pdtic/${id}/comentarios`, form);
-  }
-
-  resolverComentario(comentarioId: number): Observable<unknown> {
-    return this.http.post(`${this.apiUrl}/comentarios/${comentarioId}/resolver`, {});
   }
 
   /**

@@ -135,9 +135,6 @@ export class PeTrilhaEstadoService {
   private readonly visaoService = inject(PeVisaoService);
   private readonly statusService = inject(PeTrilhaStatusService);
 
-  /** E-mail de quem está logado (o autor de um comentário também o resolve). */
-  private email: string | null = null;
-
   private readonly estado = new BehaviorSubject<EstadoTrilhaPe | null>(null);
   readonly estado$ = this.estado.asObservable();
 
@@ -329,27 +326,6 @@ export class PeTrilhaEstadoService {
     return valor;
   }
 
-  /**
-   * Comenta um passo do PDTIC: administrador do módulo, equipe da SGDI e admin do
-   * SGDP (quadro de papéis do plano; a Secretaria do CGTIC não comenta), sempre
-   * pelo `meu-papel` e na trilha de um órgão.
-   */
-  get podeComentarPdtic(): boolean {
-    const e = this.estado.value;
-    if (!e || e.orgaoVisto === null || !e.pdtic) return false;
-    const papel = e.meuPapel;
-    return e.adminGeral || !!papel?.EhAdminGeral || papel?.Papel === PapeisPlanejamento.Admin || papel?.Papel === PapeisPlanejamento.Sgdi;
-  }
-
-  /** Responde aos comentários e os marca como resolvidos: a equipe do órgão. */
-  get podeResponderComentario(): boolean {
-    return this.ehEquipeDoOrgao && !!this.estado.value?.pdtic;
-  }
-
-  get emailUsuario(): string | null {
-    return this.email;
-  }
-
   /** Situação de um passo do PDTIC à vista (null sem PDTIC ou enquanto carrega). */
   andamentoDoPasso(chave: string): PeSituacaoPassoPdtic | null {
     return this.estado.value?.situacao?.andamento?.Passos.find(p => p.Chave === chave) ?? null;
@@ -367,21 +343,6 @@ export class PeTrilhaEstadoService {
   /** F3: o passo a passo do órgão à vista está no modo livre. */
   get modoLivre(): boolean {
     return this.modoNiveis === 'livre';
-  }
-
-  /**
-   * F3: o passo a passo do órgão como o servidor devolveu depois de trocar a forma de
-   * um passo (as seções e os campos dele mudam). Entra no estado sem passar por
-   * "carregando" (as telas não piscam), e a situação dos passos vem de novo.
-   */
-  aplicarTrilha(resolvida: PeTrilhaOrgao): void {
-    const agora = this.estado.value;
-    if (!agora || agora.perfil !== 'orgao' || agora.carga !== 'pronta' || !resolvida?.Etapas) return;
-    // Resposta de outro órgão (a pessoa trocou de órgão enquanto a forma gravava) é descartada
-    if (agora.trilhaOrgao && resolvida.OrgaoId !== agora.trilhaOrgao.OrgaoId) return;
-    const trilha = trilhaDoOrgao(resolvida);
-    this.estado.next({ ...agora, trilha, passos: passosNumerados(trilha), trilhaOrgao: resolvida });
-    this.atualizarStatus(true);
   }
 
   /**
@@ -408,7 +369,6 @@ export class PeTrilhaEstadoService {
     this.cargaPdtic?.unsubscribe();
     this.cargaVersoes?.unsubscribe();
     this.authService.getUser().subscribe(user => {
-      this.email = user?.Email ?? null;
       // "Ver a trilha de" é guardado por pessoa (F1, C35)
       this.visaoService.definirPessoa(user?.Id || user?.Email || null);
       const adminGeral = user?.Perfil === Perfis.Admin;

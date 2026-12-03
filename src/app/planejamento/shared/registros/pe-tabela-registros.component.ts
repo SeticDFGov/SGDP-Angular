@@ -58,6 +58,18 @@ export class PeTabelaRegistrosComponent implements OnChanges, AfterViewChecked {
   @Output() readonly mudou = new EventEmitter<PeRegistro[]>();
   /** Há mudança não salva no painel aberto. */
   @Output() readonly alterado = new EventEmitter<boolean>();
+  /**
+   * Campo a campo (2026-12-03, só no PDTIC): os campos marcados "não se aplica", que
+   * valem para a coluna inteira (saem das colunas e do painel); quem marca e a marca
+   * sendo gravada. A lista "Campos que não se aplicam" marca e desfaz; quem grava é a seção.
+   */
+  @Input() camposNsa: ReadonlySet<string> = new Set();
+  @Input() podeMarcarNsa = false;
+  @Input() marcandoNsa: string | null = null;
+  @Output() readonly marcarNsa = new EventEmitter<{ campo: string; marcar: boolean }>();
+
+  /** A lista dos campos opcionais que aceitam "não se aplica" está aberta. */
+  listaNsaAberta = false;
 
   registros: PeRegistro[] = [];
   colunas: PeCampoRegistro[] = [];
@@ -71,7 +83,27 @@ export class PeTabelaRegistrosComponent implements OnChanges, AfterViewChecked {
 
   ngOnChanges(): void {
     this.registros = [...this.dados.Registros].sort((a, b) => a.Ordem - b.Ordem || a.Id - b.Id);
-    this.colunas = colunasDaTabela(this.dados.Secao);
+    const secao = this.dados.Secao;
+    this.colunas = colunasDaTabela(this.camposNsa.size ? { ...secao, Campos: secao.Campos.filter(c => !this.camposNsa.has(c.Chave)) } : secao);
+  }
+
+  /** Os campos que aceitam "não se aplica" (a lista de quem marca). */
+  get camposComNsa(): PeCampoRegistro[] {
+    return this.dados.Secao.Campos.filter(c => c.AceitaNaoSeAplica || this.camposNsa.has(c.Chave));
+  }
+
+  /** "Responsável; Prazo": os campos marcados, para todos verem. */
+  get rotulosNsa(): string {
+    return this.dados.Secao.Campos.filter(c => this.camposNsa.has(c.Chave)).map(c => c.Rotulo).join('; ');
+  }
+
+  marcadoNsa(campo: PeCampoRegistro): boolean {
+    return this.camposNsa.has(campo.Chave);
+  }
+
+  pedirNsa(campo: PeCampoRegistro, marcar: boolean): void {
+    if (this.marcandoNsa !== null) return;
+    this.marcarNsa.emit({ campo: campo.Chave, marcar });
   }
 
   ngAfterViewChecked(): void {
