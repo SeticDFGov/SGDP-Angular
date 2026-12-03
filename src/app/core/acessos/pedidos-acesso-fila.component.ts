@@ -45,6 +45,7 @@ const EXEMPLO_MOTIVO: Record<string, string> = {
   [Modulos.Pgia]: 'Ex.: o PGIA é liberado pelo Responsável de IA do seu órgão. Fale com ele.',
   [Modulos.Planejamento]: 'Ex.: a Governança Estratégica é da equipe que elabora o PDTIC do seu órgão. Fale com a unidade de TIC do órgão.',
   [Modulos.Contratacoes]: 'Ex.: a Supervisão Contínua das Contratações é da equipe de análise da SGDI.',
+  [Modulos.Decisoes]: 'Ex.: as decisões e orientações de TIC são mantidas pela equipe da SGDI que publica o índice.',
   [Modulos.Demandas]: 'Ex.: Demandas e Projetos é de quem acompanha as demandas da sua unidade. Fale com o gestor da unidade.'
 };
 const EXEMPLO_MOTIVO_GERAL = 'Ex.: diga por que o acesso não foi liberado e com quem a pessoa pode falar.';

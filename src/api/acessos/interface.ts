@@ -33,6 +33,8 @@ export interface AcessoUsuarioForm {
   Pgia: boolean;
   PapelPgia: string | null;
   Contratacoes: boolean;
+  /** Decisões e orientações de TIC (concessão sem papel, como Demandas). */
+  Decisoes: boolean;
   /**
    * Governança Estratégica. Ausente ou nulo NÃO muda nada no servidor (a tela só
    * manda quando a pessoa mexeu no bloco); true exige papel; false tira acesso e papel.

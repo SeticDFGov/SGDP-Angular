@@ -1,0 +1,87 @@
+<div class="bg-white rounded-lg shadow p-6 max-w-4xl">
+  <h1 class="text-lg font-semibold text-gray-900">Enviar PDFs</h1>
+  <p class="text-sm text-gray-600 mb-5">Escolha um ou vários PDFs (até 25 MB cada). A IA lê o texto, resume e classifica; depois
+    alguém da SGDI confere antes de publicar. PDF igual a um que já foi enviado é recusado.</p>
+
+  <div *ngIf="limite() as l" id="dec-envio-limite" role="status" class="border-l-4 rounded-r-md p-3 text-sm mb-5"
+       [ngClass]="l.EnviosRestantesHoje > 0 ? 'border-blue-600 bg-blue-50 text-blue-900' : 'border-amber-400 bg-amber-50 text-amber-800'">
+    <ng-container *ngIf="l.EnviosRestantesHoje > 0">
+      <p class="font-semibold">Você ainda pode enviar {{ l.EnviosRestantesHoje }} {{ plural(l.EnviosRestantesHoje, 'PDF', 'PDFs') }} hoje.</p>
+      <p>Cada pessoa envia até {{ l.LimiteDiario }} PDFs por dia. PDF repetido ou recusado não conta.</p>
+    </ng-container>
+    <ng-container *ngIf="l.EnviosRestantesHoje <= 0">
+      <p class="font-semibold">Você já enviou os {{ l.LimiteDiario }} PDFs de hoje.</p>
+      <p>Cada pessoa envia até {{ l.LimiteDiario }} PDFs por dia, para a leitura pela IA não ficar sobrecarregada. Amanhã o envio volta a funcionar.</p>
+    </ng-container>
+  </div>
+
+  <div class="mb-5">
+    <label for="dec-envio-arquivos" class="block text-sm font-semibold text-gray-900 mb-1">Arquivos PDF</label>
+    <input #campo id="dec-envio-arquivos" type="file" accept=".pdf,application/pdf" multiple (change)="escolher(campo.files)"
+           [disabled]="semVaga" [attr.aria-describedby]="semVaga ? 'dec-envio-arquivos-ajuda dec-envio-limite' : 'dec-envio-arquivos-ajuda'"
+           class="block w-full text-sm text-gray-700 border border-gray-300 rounded-md p-2 bg-white">
+    <p id="dec-envio-arquivos-ajuda" class="text-xs text-gray-500 italic mt-1">Só PDF, até 10 por envio. Escolher de novo acrescenta ao lote.</p>
+    <p *ngIf="tentou && !semVaga && !validos.length" class="text-xs text-red-700 mt-1">Escolha ao menos um PDF.</p>
+  </div>
+
+  <p *ngIf="quantosPassaram > 0" class="border-l-4 border-amber-400 bg-amber-50 rounded-r-md p-3 text-sm text-amber-800 mb-3">
+    {{ avisoDoLote }}
+  </p>
+
+  <ul *ngIf="escolhidos.length" class="border border-gray-200 rounded-md divide-y divide-gray-200 mb-5 text-sm">
+    <li *ngFor="let e of escolhidos" class="flex flex-wrap items-center gap-2 px-3 py-2">
+      <span class="material-icons text-lg leading-none" [ngClass]="e.problema ? 'text-red-700' : passouDoLimite(e) ? 'text-amber-800' : 'text-gray-600'" aria-hidden="true">{{ e.problema ? 'error' : passouDoLimite(e) ? 'schedule' : 'picture_as_pdf' }}</span>
+      <span class="flex-1 min-w-0 break-all">{{ e.arquivo.name }} <span class="text-xs text-gray-600">({{ tamanhoLegivel(e.arquivo.size) }})</span>
+        <span *ngIf="e.problema" class="block text-xs text-red-700">{{ e.problema }} Este arquivo não vai.</span>
+        <span *ngIf="passouDoLimite(e)" class="block text-xs text-amber-800">{{ barradoPeloLote ? 'Passou dos 10 por envio' : 'Passou do limite de hoje' }}: este arquivo não vai.</span></span>
+      <button type="button" (click)="tirar(e)" [attr.aria-label]="'Tirar do lote: ' + e.arquivo.name"
+              class="p-1 rounded-md text-gray-600 hover:bg-gray-100">
+        <span class="material-icons text-lg leading-none" aria-hidden="true">close</span>
+      </button>
+    </li>
+  </ul>
+
+  <fieldset class="border border-gray-200 rounded-md p-4 mb-5" aria-describedby="dec-envio-conf-ajuda">
+    <legend class="px-1 text-sm font-semibold text-gray-900">Antes de enviar, confirme para todos os arquivos do lote</legend>
+    <p id="dec-envio-conf-ajuda" class="text-xs text-gray-500 italic mb-3">O texto vai para um provedor de IA fora do GDF: nada
+      sigiloso pode ser enviado. Sem as três confirmações, nada é enviado.</p>
+    <label class="flex items-start gap-2 text-sm text-gray-800 mb-2">
+      <input type="checkbox" class="mt-1 w-4 h-4" [(ngModel)]="semChancela" name="semChancela">
+      <span>Os documentos não têm chancela de sigilo.</span>
+    </label>
+    <label class="flex items-start gap-2 text-sm text-gray-800 mb-2">
+      <input type="checkbox" class="mt-1 w-4 h-4" [(ngModel)]="naoReservada" name="naoReservada">
+      <span>Os documentos não são de sessão reservada.</span>
+    </label>
+    <label class="flex items-start gap-2 text-sm text-gray-800">
+      <input type="checkbox" class="mt-1 w-4 h-4" [(ngModel)]="semValorSigiloso" name="semValorSigiloso">
+      <span>Os documentos não trazem valor estimado sigiloso.</span>
+    </label>
+    <p *ngIf="tentou && !confirmou" class="text-xs text-red-700 mt-2">Marque as três confirmações.</p>
+  </fieldset>
+
+  <div class="flex flex-wrap items-center gap-3">
+    <button type="button" (click)="enviar()" [disabled]="enviando || semVaga"
+            class="inline-flex items-center gap-2 bg-green-700 text-white text-sm font-semibold py-2 px-5 rounded-md hover:bg-green-800 disabled:opacity-50">
+      <span class="material-icons text-lg leading-none" aria-hidden="true">upload</span>
+      {{ enviando ? 'Enviando...' : (validos.length > 1 ? 'Enviar ' + validos.length + ' PDFs' : 'Enviar') }}
+    </button>
+    <span *ngIf="tentou && faltas.length" role="alert" class="text-sm text-red-700">{{ faltas.join(' ') }}</span>
+  </div>
+
+  <section *ngIf="resultados" class="mt-6" aria-labelledby="dec-envio-resultado">
+    <h2 #tituloResultado id="dec-envio-resultado" tabindex="-1" class="text-base font-semibold text-gray-900 mb-2">Resultado do envio</h2>
+    <ul class="border border-gray-200 rounded-md divide-y divide-gray-200 text-sm">
+      <li *ngFor="let r of resultados" class="flex flex-wrap items-start gap-2 px-3 py-2">
+        <span class="inline-block px-2 py-0.5 rounded-full text-xs font-semibold border" [ngClass]="seloResultado(r)">{{ rotuloResultado(r) }}</span>
+        <span class="flex-1 min-w-0">
+          <span class="block break-all text-gray-900">{{ r.NomeArquivo }}</span>
+          <span *ngIf="r.Mensagem" class="block text-xs text-gray-600">{{ r.Mensagem }}</span>
+        </span>
+        <a *ngIf="r.DocumentoId" [routerLink]="['/decisoes/documentos', r.DocumentoId]" class="text-sm font-semibold text-blue-700 underline">Acompanhar</a>
+        <a *ngIf="r.DocumentoExistenteId" [routerLink]="['/decisoes/documentos', r.DocumentoExistenteId]" class="text-sm font-semibold text-blue-700 underline">Ver o que já existe</a>
+      </li>
+    </ul>
+    <p class="text-sm text-gray-600 mt-3">Acompanhe a leitura na aba <a routerLink="/decisoes/documentos" [queryParams]="{ grupo: 'fila' }" class="text-blue-700 underline">Documentos</a>.</p>
+  </section>
+</div>

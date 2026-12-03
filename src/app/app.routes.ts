@@ -40,6 +40,21 @@ export const routes: Routes = [
       .then(m => m.CtrPainelPublicoComponent)
   },
   {
+    // Página pública das decisões e orientações de TIC (índice das decisões do TCDF): aberta,
+    // fora do MainLayout e sem guard, no padrão do painel público da Supervisão
+    path: 'decisoes-tic',
+    title: 'Decisões e orientações em contratações de TIC',
+    loadComponent: () => import('./decisoes/publico/dec-publico.component').then(m => m.DecPublicoComponent)
+  },
+  {
+    // A mesma página para outro site pôr num iframe (o index.html e o App reconhecem este caminho
+    // antes da primeira pintura: mudar o caminho exige mudar os três)
+    path: 'decisoes-tic/incorporar',
+    title: 'Decisões e orientações em contratações de TIC',
+    data: { incorporado: true },
+    loadComponent: () => import('./decisoes/publico/dec-publico.component').then(m => m.DecPublicoComponent)
+  },
+  {
     // Recursos de acessibilidade (eMAG): aberta, sem login, como a transparência
     path: 'acessibilidade',
     title: 'Acessibilidade',
@@ -110,6 +125,15 @@ export const routes: Routes = [
         title: 'Supervisão Contínua das Contratações',
         canActivate: [moduloGuard(Modulos.Contratacoes)],
         loadChildren: () => import('./contratacoes/contratacoes.routes').then(m => m.contratacoes_routes)
+      },
+
+      // Decisões, orientações e boas práticas de contratações de TIC: envio, leitura pela IA,
+      // conferência e publicação (a página pública é a /decisoes-tic, acima)
+      {
+        path: 'decisoes',
+        title: 'Decisões e orientações de TIC',
+        canActivate: [moduloGuard(Modulos.Decisoes)],
+        loadChildren: () => import('./decisoes/decisoes.routes').then(m => m.decisoes_routes)
       },
 
       // Administração do SGDP (perfil admin): gestão de acessos, pedidos de acesso e cadastros

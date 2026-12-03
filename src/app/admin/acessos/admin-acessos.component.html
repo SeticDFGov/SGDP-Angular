@@ -168,6 +168,15 @@
                     <p class="text-xs text-gray-500 italic mt-2">Ferramenta interna da SGDI (processos de contratação de TIC e manifestações ao TCDF).</p>
                   </div>
 
+                  <!-- Decisões e orientações de TIC: concessão sem papel, como Demandas -->
+                  <div class="bg-white rounded-lg border border-gray-200 p-4">
+                    <label class="flex items-center gap-2 font-semibold text-gray-900">
+                      <input type="checkbox" [(ngModel)]="edicao.form.Decisoes" name="acesso-decisoes" class="w-4 h-4">
+                      Decisões e orientações de TIC
+                    </label>
+                    <p class="text-xs text-gray-500 italic mt-2">Quem tem o módulo envia os PDFs, confere, publica e edita o vocabulário.</p>
+                  </div>
+
                   <!-- Administração + unidade -->
                   <div class="bg-white rounded-lg border border-gray-200 p-4">
                     <p class="font-semibold text-gray-900 flex items-center gap-2">
