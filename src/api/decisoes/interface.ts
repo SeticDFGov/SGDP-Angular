@@ -275,7 +275,7 @@ export interface DecProcessoPublico {
   Licitacao: string | null;
   Modalidade: string | null;
   Objeto: string;
-  ValorEstimado: number | null;
+  // Sem o valor estimado: a página pública não o mostra em lugar nenhum e o servidor não o manda.
   Relator: string | null;
   Tecnologias: string[];
   Temas: string[];
