@@ -89,8 +89,10 @@ export const ErrosPlanejamento = {
   AutoRebaixamento: 1003,
   /** F3 (409): a validação da equipe não vale para este passo agora (passo que não aceita, ou que não está feito). */
   ValidacaoRecusada: 1145,
-  /** F3 (409): a forma do passo não muda agora (modo definido, ou o passo não pode mudar no PDTIC atual). */
-  DetalheRecusado: 1146
+  /** 409: a seção ou o campo não aceita "não se aplica" (a mensagem diz por quê). */
+  NaoSeAplicaRecusado: 1054,
+  /** 404 (2026-12-03): o campo não aparece para o órgão no "não se aplica". */
+  CampoIndisponivel: 1147
 } as const;
 
 // ── E2 · Modelo configurável e níveis de maturidade ─────────────────────────
@@ -296,6 +298,13 @@ export interface PeCampoTrilha {
   Principal: boolean;
   Largura: string | null;
   Opcoes: PeOpcaoTrilha[];
+  /**
+   * 2026-12-03 (campo a campo): o campo aceita "não se aplica" no PDTIC (opcional, não
+   * travado, não principal, não calculado). Sem o campo (resposta antiga), não aceita.
+   */
+  AceitaNaoSeAplica?: boolean;
+  /** 2026-12-03: o campo está marcado "não se aplica" no PDTIC (só nos registros do PDTIC e na trilha com `pdticId`). */
+  NaoSeAplica?: boolean;
 }
 
 export interface PeSecaoTrilha {
@@ -318,6 +327,10 @@ export interface PeSecaoTrilha {
    * campo (resposta antiga), a tela conta a seção como na planilha.
    */
   NaPlanilha?: boolean;
+  /** 2026-12-03: a seção aceita "não se aplica" no PDTIC (opcional e não travada). */
+  AceitaNaoSeAplica?: boolean;
+  /** 2026-12-03: a seção está marcada "não se aplica" (só com `pdticId`). */
+  NaoSeAplica?: boolean;
 }
 
 export interface PePassoTrilha {
@@ -336,20 +349,12 @@ export interface PePassoTrilha {
   AceitaNaoSeAplica: boolean;
   Situacao: Exclude<PeSituacao, 'desligado'>;
   AjustadoParaOrgao: boolean;
+  /**
+   * 2026-12-03 (campo a campo): no modo livre, as seções e os campos de todos os níveis
+   * ativos em que o passo está ligado; a situação da seção e a obrigatoriedade do campo
+   * são as do nível mínimo do passo, e o resto é opcional.
+   */
   Secoes: PeSecaoTrilha[];
-  /**
-   * F3 (modo livre): a forma em uso, o nível cujas seções e campos valem para o
-   * passo. Nulo no modo definido (e ausente na resposta antiga).
-   */
-  Detalhe?: PeDetalhePasso | null;
-  /** F3: o órgão escolheu a forma (não é a forma padrão do passo). */
-  DetalheEscolhido?: boolean;
-  /**
-   * F3: as formas que o órgão pode escolher, do nível mais baixo para o mais alto,
-   * com as seções e os campos visíveis em cada uma. Vazia sem escolha (uma forma só)
-   * e no modo definido.
-   */
-  OpcoesDetalhe?: PeOpcaoDetalhe[];
 }
 
 export interface PeEtapaTrilha {
@@ -362,8 +367,7 @@ export interface PeEtapaTrilha {
 }
 
 /**
- * A trilha resolvida de um órgão (GET modelo/trilha e resposta do PUT da forma de
- * um passo, `PeTrilhaResponse` no servidor). F3: no modo livre, `NivelId` e
+ * A trilha resolvida de um órgão (GET modelo/trilha, `PeTrilhaResponse` no servidor). F3: no modo livre, `NivelId` e
  * `NivelNome` são os do nível base (o padrão), com `NivelPadrao` verdadeiro.
  */
 export interface PeTrilhaOrgao {
@@ -593,6 +597,10 @@ export interface PeSecaoDoDono {
    * 400). Nulo nas demais. Opcional para aceitar a resposta antiga.
    */
   PorCiclo?: PeTipoCiclo | null;
+  /** 2026-12-03: a seção aceita "não se aplica" (só no PDTIC; falso no PETIC-DF e no DF). */
+  AceitaNaoSeAplica?: boolean;
+  /** 2026-12-03: a seção está marcada "não se aplica" no PDTIC. */
+  NaoSeAplica?: boolean;
 }
 
 /** Destino de uma ligação (campo `ligacao_secao` ou `ligacao_catalogo`). */
@@ -911,7 +919,7 @@ export interface PaginaPePdtics {
 /**
  * Situação de um passo do PDTIC: feito (as seções obrigatórias com os
  * obrigatórios preenchidos; tabela obrigatória com ao menos um registro) ·
- * pendente · atencao (comentário aberto no passo, ou o PDTIC devolvido) ·
+ * pendente · atencao (o PDTIC devolvido pelo CGTIC, no passo da deliberação) ·
  * nao_se_aplica · continuo (passo de um tipo que ganha tela nas próximas
  * entregas: sem situação por enquanto) · E7: aguardando (depende de outra coisa
  * antes: a deliberação, a aprovação, a publicação) · atrasado (prazo vencido) ·
@@ -937,6 +945,17 @@ export interface PeNaoSeAplica {
   MarcadoPorNome?: string | null;
 }
 
+/** 2026-12-03: uma seção (sem campo) ou um campo marcado "não se aplica" no PDTIC. */
+export interface PeNaoSeAplicaItem {
+  SecaoId: number;
+  SecaoChave: string;
+  CampoId: number | null;
+  CampoChave: string | null;
+  MarcadoEm: string;
+  MarcadoPor: string | null;
+  MarcadoPorNome?: string | null;
+}
+
 export interface PeSituacaoPassoPdtic {
   PassoId: number;
   Chave: string;
@@ -944,8 +963,12 @@ export interface PeSituacaoPassoPdtic {
   Numero: string;
   Situacao: PeSituacaoPasso;
   NaoSeAplica: PeNaoSeAplica | null;
-  ComentariosAbertos: number;
-  /** Avisos do guia em linguagem simples (não impedem de seguir). */
+  /**
+   * 2026-12-03: as marcas de "não se aplica" que valem nas seções do passo (a seção
+   * inteira, com `CampoChave` nulo, ou um campo). Sem o campo (resposta antiga), nenhuma.
+   */
+  NaoSeAplicaItens?: PeNaoSeAplicaItem[];
+  /** Avisos do guia em linguagem simples (não impedem de seguir; desde 2026-12-03, também a vigência acima de 4 anos). */
   Avisos: string[];
   /**
    * E7: o porquê de aguardando, atrasado e externo ("Disponível depois da publicação do PDTIC").
@@ -1098,37 +1121,6 @@ export interface PeSistemaIaPgia {
   Classificacao: string | null;
   Base: string | null;
   Situacao: string | null;
-}
-
-/** Resposta a um comentário (segundo nível). */
-export interface PeRespostaComentario {
-  Id: number;
-  Texto: string;
-  AutorNome: string | null;
-  AutorEmail: string | null;
-  CriadoEm: string;
-}
-
-/** Comentário de um passo (GET pdtic/{id}/comentarios?passoId=: só os de primeiro nível no topo). */
-export interface PeComentario {
-  Id: number;
-  PassoId: number;
-  Texto: string;
-  AutorNome: string | null;
-  AutorEmail: string | null;
-  CriadoEm: string;
-  ResolvidoEm: string | null;
-  ResolvidoPor: string | null;
-  /** F1 (C19): o nome de quem (o e-mail quando o cadastro não tem nome); sem ele, vale o e-mail. */
-  ResolvidoPorNome?: string | null;
-  Respostas: PeRespostaComentario[];
-}
-
-/** POST api/planejamento/pdtic/{id}/comentarios: `PaiId` nulo é comentário novo; com ele, resposta. Texto até 2000. */
-export interface PeComentarioForm {
-  PassoId: number;
-  PaiId: number | null;
-  Texto: string;
 }
 
 /**
@@ -2362,13 +2354,17 @@ export interface PeNaoSeAplicaResumo {
   MarcadoPorNome?: string | null;
 }
 
-export interface PeComentarioAberto {
-  Id: number;
-  PassoId: number;
+/** 2026-12-03: uma seção ou um campo marcado "não se aplica" (a página do órgão). */
+export interface PeNaoSeAplicaItemResumo {
   PassoNumero: string | null;
-  Texto: string;
-  AutorNome: string | null;
-  CriadoEm: string;
+  PassoTitulo: string | null;
+  SecaoChave: string;
+  SecaoTitulo: string | null;
+  CampoChave: string | null;
+  CampoRotulo: string | null;
+  MarcadoEm: string | null;
+  MarcadoPor: string | null;
+  MarcadoPorNome?: string | null;
 }
 
 /** Uma decisão registrada nos passos de aprovação (SGTIC, comitê, autoridade). */
@@ -2425,7 +2421,8 @@ export interface PeResumoOrgao {
   /** A linha do órgão na conformidade. */
   Conformidade: PeConformidadeOrgao | null;
   NaoSeAplica: PeNaoSeAplicaResumo[];
-  ComentariosAbertos: PeComentarioAberto[];
+  /** 2026-12-03: as seções e os campos marcados "não se aplica" (sem o campo, resposta antiga: nenhum). */
+  NaoSeAplicaItens?: PeNaoSeAplicaItemResumo[];
   Aprovacoes: PeAprovacaoResumo[];
   Deliberacoes: PeDeliberacao[];
   Documentos: PeDocumentoResumo[];
@@ -2436,11 +2433,11 @@ export interface PeResumoOrgao {
 // ── F3 · Retorno do dono do produto: níveis no modo livre e validação ────────
 //
 // Modo dos níveis: `livre` (todo órgão começa pelo nível base, o mínimo do decreto;
-// os outros passos do Guia aparecem como opcionais; cada passo pode ser detalhado
-// na forma de um nível mais alto; o nível sai do que o PDTIC tem) ou `definido`
-// (o administrador escolhe o nível de cada órgão, como antes). Tudo o que é novo é
-// opcional nas respostas: sem os campos (a API anterior), vale o modo definido,
-// sem validação. Erros novos: 1145 (validação recusada) e 1146 (forma recusada).
+// os outros passos do Guia aparecem como opcionais; desde 2026-12-03, cada passo
+// mostra todos os campos, e o opcional aceita "não se aplica"; o nível sai do que o
+// PDTIC tem) ou `definido` (o administrador escolhe o nível de cada órgão). Tudo o que
+// é novo é opcional nas respostas: sem os campos (a API anterior), vale o modo
+// definido, sem validação. Erro novo: 1145 (validação recusada).
 
 export type PeModoNiveis = 'livre' | 'definido';
 
@@ -2452,30 +2449,6 @@ export interface PeModoNiveisForm {
 /** Resposta do PUT modelo/modo-niveis. */
 export interface PeModoNiveisResposta {
   ModoNiveis: PeModoNiveis;
-}
-
-/** A forma em uso de um passo: o nível cujas seções e campos valem para ele. */
-export interface PeDetalhePasso {
-  NivelId: number;
-  NivelNome: string;
-}
-
-/** Uma forma que o órgão pode escolher para o passo, com o que ela mostra. */
-export interface PeOpcaoDetalhe {
-  NivelId: number;
-  NivelNome: string;
-  /** Seções visíveis do passo nesta forma. */
-  Secoes: number;
-  /** Campos visíveis do passo nesta forma. */
-  Campos: number;
-}
-
-/**
- * PUT api/planejamento/orgaos/{orgaoId}/passos/{passoId}/detalhe: `NivelId` nulo
- * volta à forma padrão. Devolve o passo a passo do órgão (`PeTrilhaOrgao`).
- */
-export interface PeDetalheForm {
-  NivelId: number | null;
 }
 
 /**

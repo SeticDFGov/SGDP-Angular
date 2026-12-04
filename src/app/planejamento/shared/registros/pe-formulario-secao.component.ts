@@ -29,12 +29,23 @@ export class PeFormularioSecaoComponent implements OnChanges {
   @Input() prefixoId = 'pe-form';
   /** Quem dá o aviso de "preenchido" ou "salvo" (sem ele, um toast daqui; F2, C-O3). */
   @Input() avisarSalvo: ((texto: string) => void) | null = null;
+  /** Campo a campo (2026-12-03): os campos marcados "não se aplica", quem marca e a marca sendo gravada. */
+  @Input() camposNsa: ReadonlySet<string> = new Set();
+  @Input() podeMarcarNsa = false;
+  @Input() marcandoNsa: string | null = null;
+  /** Marcar ou desfazer o "não se aplica" de um campo (quem grava é a seção). */
+  @Output() readonly marcarNsa = new EventEmitter<{ campo: string; marcar: boolean }>();
   @Output() readonly salvou = new EventEmitter<PeRegistro>();
   @Output() readonly alterado = new EventEmitter<boolean>();
   /** A tela deve buscar a seção de novo (alguém criou o formulário antes). */
   @Output() readonly recarregar = new EventEmitter<void>();
 
   registro: PeRegistro | null = null;
+
+  /** Os rótulos dos campos marcados "não se aplica" (o formulário sem registro, para quem só lê). */
+  get rotulosNsa(): string {
+    return this.dados.Secao.Campos.filter(c => this.camposNsa.has(c.Chave)).map(c => c.Rotulo).join('; ');
+  }
 
   ngOnChanges(): void {
     this.registro = this.dados.Registros[0] ?? null;

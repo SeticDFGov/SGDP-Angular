@@ -1,0 +1,29 @@
+<div>
+  <label [attr.for]="mostraEscolha ? campoId : null" class="block text-sm font-semibold mb-1">Necessidade do PDTIC</label>
+  <p [id]="campoId + '-ajuda'" class="text-xs text-gray-500 italic mb-2">A necessidade do Plano Diretor de Tecnologia da Informação e
+  Comunicação (PDTIC) do órgão que este cadastro atende. A ligação é opcional: o cadastro pode ser feito sem ela.</p>
+
+  <p *ngIf="carregando" class="text-sm text-gray-500" role="status">Carregando as necessidades do PDTIC...</p>
+
+  <p *ngIf="motivoSemLista" class="text-sm text-gray-600 border-l-4 border-blue-500 bg-blue-50 p-3 leading-relaxed rounded-r-md">
+    {{ motivoSemLista }}
+  </p>
+
+  <ng-container *ngIf="mostraEscolha">
+    <div *ngIf="mostraBusca" class="mb-2">
+      <label [attr.for]="campoId + '-busca'" class="block text-xs font-semibold text-gray-600 mb-1">Buscar na lista pelo código ou pelo texto</label>
+      <input [id]="campoId + '-busca'" type="search" [(ngModel)]="busca" [name]="campoId + '-busca'" placeholder="Por exemplo: N03 ou atendimento"
+             class="w-full px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+    </div>
+    <select [id]="campoId" [name]="campoId" [ngModel]="valor" (ngModelChange)="escolher($event)"
+            [attr.aria-describedby]="idsDescritos"
+            class="w-full px-3 py-2 border border-gray-300 rounded-md text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+      <option [ngValue]="null">Sem ligação</option>
+      <option *ngIf="gravadaForaDaLista as g" [ngValue]="g.Id">{{ rotuloGravada(g) }}</option>
+      <option *ngFor="let n of opcoes" [ngValue]="n.Id">{{ rotuloOpcao(n) }}</option>
+    </select>
+    <p *ngIf="descricaoDaLista" [id]="campoId + '-lista'" class="text-xs text-gray-500 italic mt-1">
+      {{ descricaoDaLista }}<span *ngIf="busca && opcoes.length === 0"> Nenhuma necessidade com esse texto.</span>
+    </p>
+  </ng-container>
+</div>

@@ -417,7 +417,7 @@ export class PeCriteriosComponent implements OnInit {
           const linha = this.criterios.find(c => c.campo.Id === criado?.Id);
           if (linha) linha.entra = true;
         });
-        this.notificacoes.success(`Critério "${rotulo}" criado, desligado em todos os níveis. Ligue nos níveis no editor do modelo; ele entra no cálculo quando você salvar os critérios.`);
+        this.notificacoes.success(`Critério "${rotulo}" criado, desligado em todos os níveis. Ligue nos níveis no editor do modelo; ele entra no cálculo ao salvar os critérios.`);
       },
       error: erro => {
         this.criando = false;

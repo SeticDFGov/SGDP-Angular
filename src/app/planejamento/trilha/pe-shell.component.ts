@@ -16,8 +16,8 @@ import { nomeDoNivelAlcancado } from '../shared/pe-niveis-rotulos';
 import { AvisoVersaoPe, EstadoTrilhaPe, PeTrilhaEstadoService, valorVisaoOrgao } from './pe-trilha-estado.service';
 import { EstadoPassoPe, StatusPassoPe } from './pe-trilha-status.service';
 import {
-  BASE_PE, EtapaTrilhaPe, PERFIS_CENTRAIS_PE, PREFIXO_PASSO_ORGAO, PassoNumeradoPe, ROTULOS_PERFIL_TRILHA_PE,
-  passoDaUrl, rotaPaginaOrgao, rotuloGuia
+  BASE_PE, BlocoTrilhaPe, PERFIS_CENTRAIS_PE, PREFIXO_PASSO_ORGAO, PassoNumeradoPe, ROTULOS_PERFIL_TRILHA_PE,
+  blocosDaTrilha, passoDaUrl, rotaPaginaOrgao, rotuloGuia
 } from './pe-trilhas';
 
 interface OpcaoVisao {
@@ -36,11 +36,18 @@ interface TelaComMudancas {
 }
 
 /**
- * Moldura de todas as telas da Governança Estratégica, no molde da trilha do PGIA
- * (`pgia/trilha/pgia-shell.component.ts`): a trilha numerada do papel fica sempre
- * à vista (etapas 1, 2, 3... e os passos da etapa aberta, 2.1, 2.2...), com o que
- * fazer, a base legal e a atividade do guia. O conteúdo troca embaixo, e "Passo
- * anterior"/"Próximo passo" seguem a ordem da trilha.
+ * Moldura de todas as telas da Governança Estratégica. Desde 2026-12-03 (Anexo I
+ * das considerações da SBGP), a trilha numerada do papel é uma árvore vertical à
+ * esquerda, como o painel de navegação do Word: no passo a passo do órgão, os dois
+ * blocos ("Preparação, diagnóstico e planejamento", etapas 1 a 3, e
+ * "Acompanhamento", 4 a 7); nas trilhas centrais, só as etapas. Blocos e etapas
+ * abrem e fecham (`aria-expanded`), os passos vêm numerados ("1.1 Definir o escopo
+ * e as nomenclaturas"), o passo atual com `aria-current` e a situação de cada passo
+ * em ícone, com o texto para o leitor de tela e na dica. A etapa do passo atual
+ * fica aberta. Em tela estreita (abaixo de `lg`), a árvore vira um menu que abre e
+ * fecha por um botão e fecha sozinho ao escolher. A tela fica à direita, com a
+ * caixa do passo (as telas, a base legal, o guia e a orientação, que abre e fecha)
+ * e, no fim, "Passo anterior"/"Próximo passo".
  *
  * É a rota-mãe do módulo: trocar de passo não recria a trilha. O `citaPlanejamento`
  * fica só na seção da trilha, nunca no elemento que contém o `router-outlet`
@@ -78,8 +85,16 @@ export class PeShellComponent implements OnInit {
   estado: EstadoTrilhaPe | null = null;
   rotaAtual = '';
   passoAtual: PassoNumeradoPe | null = null;
-  /** Etapa aberta na barra (a do passo atual, ou a escolhida pelo usuário). */
-  etapaAberta: number | null = null;
+  /** Etapas abertas na árvore (a do passo atual abre sozinha; as demais, pelo clique). */
+  private etapasAbertas = new Set<number>();
+  /** Blocos fechados na árvore (pelo índice). */
+  private blocosFechados = new Set<number>();
+  /** A árvore aberta como menu (tela estreita). */
+  menuAberto = false;
+  /** A orientação do passo ("o que fazer") à vista. */
+  orientacaoAberta = false;
+  /** Os blocos da trilha à vista (o mesmo objeto enquanto a trilha não muda). */
+  blocos: BlocoTrilhaPe[] = [];
 
   /** Opções do "Ver a trilha de" (papéis globais e admin do SGDP), refeitas quando o estado ou os órgãos mudam. */
   opcoesCentrais: OpcaoVisao[] = [];
@@ -125,6 +140,7 @@ export class PeShellComponent implements OnInit {
       .subscribe(estado => {
         const trocouTrilha = estado?.trilha !== this.estado?.trilha;
         this.estado = estado;
+        if (trocouTrilha) this.montarArvore();
         if (trocouTrilha) this.lerUrl(this.router.url);
         // A lista acompanha a trilha à vista só quando ela muda: a situação dos passos
         // chegando não desfaz a escolha que a pessoa ainda não confirmou no "Ver"
@@ -215,11 +231,6 @@ export class PeShellComponent implements OnInit {
     return this.rotaAtual === BASE_PE;
   }
 
-  get etapa(): EtapaTrilhaPe | null {
-    const trilha = this.estado?.trilha;
-    return trilha && this.etapaAberta !== null ? trilha.etapas[this.etapaAberta] ?? null : null;
-  }
-
   passosDaEtapa(indice: number): PassoNumeradoPe[] {
     return this.estado?.passos.filter(p => p.etapa === indice) ?? [];
   }
@@ -295,7 +306,7 @@ export class PeShellComponent implements OnInit {
 
   private montarAvisoVersao(a: AvisoVersaoPe): { texto: string; pagina: string | null; anterior: boolean } {
     const { pedida, sucessora, atual } = a;
-    const vendo = `Você está vendo a versão ${atual.Versao}.`;
+    const vendo = `Versão à vista: ${atual.Versao}.`;
     let texto: string;
     if (!pedida) texto = `O endereço pedia outra versão do PDTIC, que o passo a passo não mostra. ${vendo}`;
     else if (pedida.Situacao === 'substituido') {
@@ -344,16 +355,81 @@ export class PeShellComponent implements OnInit {
     return rotuloGuia(passo.guia);
   }
 
-  /** A caixa do passo tem o que mostrar: o que fazer, as telas, a base legal, o guia ou a situação. */
+  /**
+   * A caixa do passo tem o que mostrar: a orientação, as telas, a base legal, o guia
+   * ou, nos passos centrais, a situação (a tela do passo do órgão já mostra a dela).
+   */
   temCaixaDoPasso(passo: PassoNumeradoPe): boolean {
-    return !!passo.oQueFazer || !!passo.telas?.length || !!passo.baseLegal || !!passo.guia || !!this.status(passo);
+    return !!passo.oQueFazer || !!passo.telas?.length || !!passo.baseLegal || !!passo.guia || (!passo.doOrgao && !!this.status(passo));
   }
 
   private lerUrl(url: string): void {
     this.rotaAtual = url.split('#')[0].split('?')[0];
+    const antes = this.passoAtual?.numero;
     this.passoAtual = passoDaUrl(this.estado?.passos ?? [], url);
-    if (this.passoAtual) this.etapaAberta = this.passoAtual.etapa;
-    else if (this.naVisaoGeral) this.etapaAberta = null;
+    // A etapa do passo atual fica aberta (e o bloco dela também)
+    if (this.passoAtual && this.passoAtual.numero !== antes) {
+      this.etapasAbertas.add(this.passoAtual.etapa);
+      const bloco = this.blocos.findIndex(b => b.etapas.includes(this.passoAtual!.etapa));
+      if (bloco >= 0) this.blocosFechados.delete(bloco);
+    }
+  }
+
+  // ── Árvore ────────────────────────────────────────────────────────────────
+
+  /**
+   * Os blocos da trilha à vista: no passo a passo do órgão, as etapas da
+   * preparação, do diagnóstico e do planejamento num bloco e as do acompanhamento
+   * no outro (pela chave da etapa; sem ela, pela posição); nas centrais, um bloco
+   * sem título. Outra trilha: só a etapa do passo atual (ou, nas centrais, todas) abre.
+   */
+  private montarArvore(): void {
+    const trilha = this.estado?.trilha;
+    this.etapasAbertas = new Set();
+    this.blocosFechados = new Set();
+    if (!trilha) {
+      this.blocos = [];
+      return;
+    }
+    this.blocos = blocosDaTrilha(trilha, this.estado?.trilhaOrgao);
+    if (trilha.perfil !== 'orgao') trilha.etapas.forEach((_, i) => this.etapasAbertas.add(i));
+    else if (trilha.etapas.length) this.etapasAbertas.add(0);
+  }
+
+  etapaAberta(indice: number): boolean {
+    return this.etapasAbertas.has(indice);
+  }
+
+  alternarEtapa(indice: number): void {
+    if (this.etapasAbertas.has(indice)) this.etapasAbertas.delete(indice);
+    else this.etapasAbertas.add(indice);
+  }
+
+  blocoFechado(indice: number): boolean {
+    return this.blocosFechados.has(indice);
+  }
+
+  alternarBloco(indice: number): void {
+    if (this.blocosFechados.has(indice)) this.blocosFechados.delete(indice);
+    else this.blocosFechados.add(indice);
+  }
+
+  /** O menu da árvore (tela estreita). */
+  alternarMenu(): void {
+    this.menuAberto = !this.menuAberto;
+  }
+
+  /** Escolheu um passo (ou a visão geral) na árvore: o menu da tela estreita fecha. */
+  aoEscolherNaArvore(): void {
+    this.menuAberto = false;
+  }
+
+  porIndice(_: number, i: number | BlocoTrilhaPe): number | string {
+    return typeof i === 'number' ? i : i.titulo ?? '';
+  }
+
+  porNumero(_: number, p: PassoNumeradoPe): string {
+    return p.numero;
   }
 
   // ── "Ver a trilha de" ─────────────────────────────────────────────────────
@@ -371,7 +447,7 @@ export class PeShellComponent implements OnInit {
     const perfis = !e ? [] : e.adminGeral ? PERFIS_CENTRAIS_PE : e.perfilProprio ? [e.perfilProprio] : [];
     this.opcoesCentrais = perfis.map(p => ({
       valor: p,
-      rotulo: e?.adminGeral ? ROTULOS_PERFIL_TRILHA_PE[p] : `Meu passo a passo (${ROTULOS_PERFIL_TRILHA_PE[p]})`
+      rotulo: ROTULOS_PERFIL_TRILHA_PE[p]
     }));
     this.opcoesOrgaos = (this.orgaos ?? []).map(o => ({ valor: valorVisaoOrgao(o.OrgaoId), rotulo: `${o.Sigla} · ${o.Nome}` }));
     this.avisoOrgaos = this.orgaos === null ? 'Carregando os órgãos...' : this.orgaos.length === 0 ? 'Nenhum órgão encontrado' : null;
@@ -480,7 +556,7 @@ export class PeShellComponent implements OnInit {
     return corIconeEstadoPasso(estado);
   }
 
-  /** A situação da etapa em palavras (a bolinha é só cor: o nome do botão e a dica dizem o mesmo em texto). */
+  /** A situação da etapa em palavras (a bolinha é só cor: o botão da etapa, para o leitor de tela, e a dica dizem o mesmo em texto). */
   textoEtapa(indice: number): string {
     switch (this.estadoEtapa(indice)) {
       case 'atrasado': return 'tem passo atrasado';
@@ -525,11 +601,6 @@ export class PeShellComponent implements OnInit {
 
   irPara(passo: PassoNumeradoPe): void {
     this.router.navigate([passo.rota], { queryParams: { passo: passo.numero } });
-  }
-
-  abrirEtapa(indice: number): void {
-    const primeiro = this.passosDaEtapa(indice)[0];
-    if (primeiro) this.irPara(primeiro);
   }
 
   tentarDeNovo(): void {

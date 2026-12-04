@@ -295,9 +295,9 @@ export class PePeticComponent implements OnInit, AfterViewChecked {
       case 'em_deliberacao': return 'Esta versão está com o CGTIC: não muda enquanto o comitê não decidir.';
       case 'aprovado': return this.podeEditar
         ? 'Esta é a versão vigente e não muda. Para atualizar o PETIC-DF, crie um rascunho a partir dela.'
-        : 'Esta é a versão vigente. Você só consulta e baixa a planilha.';
+        : 'Esta é a versão vigente: só consulta e planilha.';
       case 'substituido': return 'Esta versão foi substituída por uma mais nova: fica só para consulta.';
-      default: return 'Este rascunho está sendo preparado pelo administrador do módulo. Você só consulta e baixa a planilha.';
+      default: return 'Este rascunho está sendo preparado pelo administrador do módulo: só consulta e planilha.';
     }
   }
 

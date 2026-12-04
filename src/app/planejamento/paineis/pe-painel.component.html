@@ -8,7 +8,7 @@
   </div>
 
   <div *ngIf="erroPapel" role="alert" class="bg-red-50 border border-red-200 text-red-900 rounded-lg p-5 text-sm leading-relaxed">
-    <p class="font-semibold">Não foi possível conferir o seu papel na Governança Estratégica.</p>
+    <p class="font-semibold">Não foi possível conferir o papel na Governança Estratégica.</p>
     <button type="button" (click)="tentarPapelDeNovo()"
             class="mt-3 inline-flex items-center gap-1.5 px-4 py-2 rounded-md border border-red-300 bg-white text-sm font-semibold text-red-700 hover:bg-red-50">
       <span class="material-icons text-base" aria-hidden="true">refresh</span> Tentar de novo
@@ -18,7 +18,7 @@
   <div *ngIf="podeVer === false && !erroPapel" class="flex items-start gap-3 bg-amber-50 border border-amber-200 text-amber-900 rounded-lg p-5 text-sm leading-relaxed">
     <span class="material-icons text-amber-600" aria-hidden="true">lock</span>
     <p>O painel com todos os órgãos é da SGDI, do administrador do módulo e da Secretaria do CGTIC.
-      <ng-container *ngIf="paginaDoMeuOrgao as pagina">A situação do seu órgão está na <a [routerLink]="pagina" class="font-semibold underline">página do órgão</a>.</ng-container>
+      <ng-container *ngIf="paginaDoMeuOrgao as pagina">A situação do órgão está na <a [routerLink]="pagina" class="font-semibold underline">página do órgão</a>.</ng-container>
     </p>
   </div>
 

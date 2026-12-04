@@ -19,10 +19,29 @@
 
   <!-- Os campos em grade, na ordem do modelo: estreito, médio ou largo (no painel, até 2 por linha; no celular, 1) -->
   <div *ngIf="secao.Campos.length > 0" class="pe-grade-campos" [class.pe-grade-painel]="emPainel">
-    <app-pe-campo *ngFor="let campo of secao.Campos; trackBy: porChave" [ngClass]="celula(campo)"
-                  [campo]="campo" [valor]="valorDe(campo)" [escolhidos]="escolhidosDe(campo)" [fonte]="fonte"
-                  [registro]="registro" [campos]="secao.Campos" [idBase]="idDo(campo)" [erro]="erroDe(campo)"
-                  (valorChange)="mudarValor(campo, $event)" (escolhidosChange)="mudarEscolhidos(campo, $event)"></app-pe-campo>
+    <div *ngFor="let campo of secao.Campos; trackBy: porChave" [ngClass]="celula(campo)">
+      <ng-container *ngIf="!camposNsa.has(campo.Chave); else campoNsa">
+        <app-pe-campo [campo]="campo" [valor]="valorDe(campo)" [escolhidos]="escolhidosDe(campo)" [fonte]="fonte"
+                      [registro]="registro" [campos]="secao.Campos" [idBase]="idDo(campo)" [erro]="erroDe(campo)"
+                      (valorChange)="mudarValor(campo, $event)" (escolhidosChange)="mudarEscolhidos(campo, $event)"></app-pe-campo>
+        <!-- Campo a campo: o campo opcional que não se aplica ao órgão (grava na hora, fora do "Salvar") -->
+        <button *ngIf="mostraNsa(campo)" type="button" [id]="idNsa(campo)" (click)="pedirNsa(campo, true)"
+                [attr.aria-disabled]="marcandoNsa !== null || null" [attr.aria-label]="'Não se aplica: ' + campo.Rotulo"
+                class="mt-1 inline-flex items-center gap-1 text-xs text-gray-600 underline hover:text-gray-900">
+          <span class="material-icons text-sm" aria-hidden="true">block</span> {{ marcandoNsa === campo.Chave ? 'Gravando...' : 'Não se aplica' }}
+        </button>
+      </ng-container>
+      <!-- Marcado: só o rótulo, cinza, com a marca em texto (o leitor de tela lê) e "Desfazer" -->
+      <ng-template #campoNsa>
+        <div class="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md border border-gray-200 bg-gray-50 px-3 py-2 text-sm text-gray-600">
+          <span class="material-icons text-base text-gray-500" aria-hidden="true">block</span>
+          <span class="flex-1 min-w-0"><span class="font-semibold">{{ campo.Rotulo }}</span>: não se aplica{{ emPainel ? ' (vale para a tabela inteira)' : '' }}</span>
+          <button *ngIf="podeMarcarNsa" type="button" [id]="idNsa(campo) + '-desfazer'" (click)="pedirNsa(campo, false)"
+                  [attr.aria-disabled]="marcandoNsa !== null || null" [attr.aria-label]="'Desfazer o não se aplica: ' + campo.Rotulo"
+                  class="text-xs text-gray-700 underline hover:text-gray-900">{{ marcandoNsa === campo.Chave ? 'Gravando...' : 'Desfazer' }}</button>
+        </div>
+      </ng-template>
+    </div>
   </div>
 
   <p *ngIf="secao.Campos.length === 0" class="text-sm text-gray-600">Esta seção não tem campos. Fale com o
@@ -36,7 +55,7 @@
     <!-- Enquanto salva, o botão fica ocupado (aria-disabled), sem sair do Tab: desligado, ele perdia o foco para a página (F1, C11) -->
     <button type="submit" [disabled]="secao.Campos.length === 0" [attr.aria-disabled]="salvando || null"
             class="inline-flex items-center justify-center gap-2 px-5 py-2 rounded-lg bg-blue-600 text-white text-sm font-semibold hover:bg-blue-700 disabled:opacity-60">
-      <span class="material-icons text-lg" aria-hidden="true">{{ novo ? 'add' : 'save' }}</span>
+      <span class="material-icons text-lg" aria-hidden="true">{{ novo && emPainel ? 'add' : 'save' }}</span>
       {{ salvando ? 'Salvando...' : rotuloSalvar }}
     </button>
   </div>

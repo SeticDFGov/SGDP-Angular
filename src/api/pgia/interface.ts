@@ -252,6 +252,11 @@ export interface PgiaSistemaBaseForm {
   IdentificadorAutenticidade: boolean | null;
   ProcessoSei: string | null;
   ComunicadoSgdiEm: string | null;
+  /**
+   * Necessidade do PDTIC ligada (id do registro, da lista de `necessidades-pdtic`). Opcional:
+   * ausente no corpo, a ligação gravada não muda; nulo tira a ligação.
+   */
+  NecessidadePdticId?: number | null;
 }
 
 export interface PgiaSistemaCreateForm extends PgiaSistemaBaseForm {
@@ -274,6 +279,10 @@ export interface PgiaSistema extends PgiaSistemaBaseForm {
   AvaliacaoParecer: string | null;
   AvaliadoPorNome: string | null;
   AvaliadoEm: string | null;
+  // Retrato da necessidade do PDTIC ligada, gravado na ligação (nulos sem ligação)
+  NecessidadePdticCodigo?: string | null;
+  NecessidadePdticDescricao?: string | null;
+  NecessidadePdticVersao?: string | null;
   CriadoEm: string;
 }
 
@@ -656,6 +665,11 @@ export interface PgiaContratoForm {
   SlaDisponibilidade: number | null;
   SlaPenalidades: string | null;
   ConformeGuiaContratacoes: boolean | null;
+  /**
+   * Necessidade do PDTIC ligada (id do registro, da lista de `necessidades-pdtic`). Opcional:
+   * ausente no corpo, a ligação gravada não muda; nulo tira a ligação.
+   */
+  NecessidadePdticId?: number | null;
 }
 
 export interface PgiaContrato extends PgiaContratoForm {
@@ -664,6 +678,10 @@ export interface PgiaContrato extends PgiaContratoForm {
   OrgaoSigla: string;
   SistemaDenominacao: string | null;
   SistemaClassificacao: string | null;
+  // Retrato da necessidade do PDTIC ligada, gravado na ligação (nulos sem ligação)
+  NecessidadePdticCodigo?: string | null;
+  NecessidadePdticDescricao?: string | null;
+  NecessidadePdticVersao?: string | null;
   CriadoEm: string;
 }
 
@@ -1095,3 +1113,31 @@ export const PESOS_QUESITOS: PgiaQuesitoRisco[] = [
   { Artigo: 17, Inciso: 'I', Peso: 2 }, { Artigo: 17, Inciso: 'II', Peso: 1 },
   { Artigo: 17, Inciso: 'III', Peso: 1 }, { Artigo: 17, Inciso: 'IV', Peso: 2 }
 ];
+
+// ── Necessidades do PDTIC (Governança Estratégica) para a ligação opcional ──
+
+/** com_pdtic | sem_pdtic | indisponivel (tabelas da Governança ainda ausentes no deploy). */
+export type PgiaSituacaoNecessidadesPdtic = 'com_pdtic' | 'sem_pdtic' | 'indisponivel';
+
+export interface PgiaNecessidadePdtic {
+  /** Id do registro: é o valor de `NecessidadePdticId` nos cadastros. */
+  Id: number;
+  Codigo: string | null;
+  Descricao: string;
+  /** Campo "Priorizada?" da necessidade; nulo sem resposta (ou no nível sem o campo). */
+  Priorizada: boolean | null;
+  PdticVersao: string;
+}
+
+/** GET api/pgia/orgao/{orgaoId}/necessidades-pdtic: o PDTIC em elaboração do órgão, senão o vigente. */
+export interface PgiaNecessidadesPdtic {
+  OrgaoId: number;
+  Situacao: PgiaSituacaoNecessidadesPdtic;
+  /** Por que a lista está vazia; nulo quando há necessidades. */
+  Motivo: string | null;
+  PdticId: number | null;
+  PdticVersao: string | null;
+  /** Rótulo da situação do PDTIC ("Em elaboração", "Publicado"...). */
+  PdticSituacao: string | null;
+  Necessidades: PgiaNecessidadePdtic[];
+}

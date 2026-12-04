@@ -15,6 +15,7 @@ import { PgiaAnexoComponent } from '../shared/pgia-anexo.component';
 import { Observable } from 'rxjs';
 import { PgiaDocumentoService } from '../services/pgia-documento.service';
 import { mensagemDoErro } from '../shared/mensagem-erro';
+import { PgiaNecessidadePdticComponent, PgiaNecessidadePdticGravada } from '../shared/pgia-necessidade-pdtic.component';
 
 /** Mensagens do servidor para as regras do art. 37 que a tela confere antes de enviar. */
 const MSG_ADITIVO =
@@ -37,7 +38,7 @@ import {
 @Component({
   selector: 'app-pgia-contratacoes',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, CitaDecretoDirective, PgiaAnexoComponent],
+  imports: [CommonModule, FormsModule, RouterModule, CitaDecretoDirective, PgiaAnexoComponent, PgiaNecessidadePdticComponent],
   templateUrl: './pgia-contratacoes.component.html'
 })
 export class PgiaContratacoesComponent implements OnInit {
@@ -152,7 +153,8 @@ export class PgiaContratacoesComponent implements OnInit {
       SlaEquidade: null as number | null,
       SlaDisponibilidade: null as number | null,
       SlaPenalidades: '',
-      ConformeGuiaContratacoes: null as boolean | null
+      ConformeGuiaContratacoes: null as boolean | null,
+      NecessidadePdticId: null as number | null
     };
   }
 
@@ -406,10 +408,23 @@ export class PgiaContratacoesComponent implements OnInit {
       SlaEquidade: c.SlaEquidade,
       SlaDisponibilidade: c.SlaDisponibilidade,
       SlaPenalidades: c.SlaPenalidades ?? '',
-      ConformeGuiaContratacoes: c.ConformeGuiaContratacoes
+      ConformeGuiaContratacoes: c.ConformeGuiaContratacoes,
+      NecessidadePdticId: c.NecessidadePdticId ?? null
     };
     this.homologacaoSemNome = false;
     this.montarOpcoesAutorizacao();
+  }
+
+  /** A necessidade do PDTIC gravada no contrato em edição (o retrato), para o campo da ligação. */
+  get necessidadeGravadaContrato(): PgiaNecessidadePdticGravada | null {
+    const c = this.contratoEmEdicao;
+    if (!c?.NecessidadePdticId || !c.NecessidadePdticDescricao) return null;
+    return {
+      Id: c.NecessidadePdticId,
+      Codigo: c.NecessidadePdticCodigo ?? null,
+      Descricao: c.NecessidadePdticDescricao,
+      Versao: c.NecessidadePdticVersao ?? null
+    };
   }
 
   cancelarEdicaoContrato(): void {
@@ -453,7 +468,8 @@ export class PgiaContratacoesComponent implements OnInit {
       SlaEquidade: this.exigeAltoRisco ? this.contratoForm.SlaEquidade : null,
       SlaDisponibilidade: this.exigeAltoRisco ? this.contratoForm.SlaDisponibilidade : null,
       SlaPenalidades: this.exigeAltoRisco ? (this.contratoForm.SlaPenalidades.trim() || null) : null,
-      ConformeGuiaContratacoes: this.contratoForm.ConformeGuiaContratacoes
+      ConformeGuiaContratacoes: this.contratoForm.ConformeGuiaContratacoes,
+      NecessidadePdticId: this.contratoForm.NecessidadePdticId
     };
     this.salvandoContrato = true;
     const chamada = this.contratoEmEdicao

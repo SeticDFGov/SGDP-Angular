@@ -49,6 +49,11 @@
               <tr class="border-b border-gray-200 align-top">
                 <td class="px-3 py-2">
                   {{ s.Denominacao }}
+                  <div *ngIf="s.NecessidadePdticDescricao" class="mt-1 text-xs text-gray-600 leading-relaxed">
+                    <strong class="text-gray-800">Necessidade do PDTIC:</strong>
+                    {{ s.NecessidadePdticCodigo ? s.NecessidadePdticCodigo + ' · ' : '' }}{{ s.NecessidadePdticDescricao }}
+                    (PDTIC {{ s.NecessidadePdticVersao }})
+                  </div>
                   <div *ngIf="s.AvaliacaoParecer" class="mt-1 text-xs text-gray-600 leading-relaxed border-l-2 border-gray-300 pl-2">
                     <strong class="text-gray-800">Parecer da avaliação:</strong> {{ s.AvaliacaoParecer }}
                     <span *ngIf="s.AvaliadoPorNome"><br>por {{ s.AvaliadoPorNome }}</span>
@@ -500,6 +505,10 @@
           <input id="s-dtremessa" type="date" [(ngModel)]="form.ComunicadoSgdiEm" name="s-dtremessa"
                  class="w-full px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
           <p class="text-xs text-gray-500 italic mt-1">Alimenta o Inventário Centralizado (arts. 9º, III e 10, II).</p>
+        </div>
+        <div class="md:col-span-2">
+          <app-pgia-necessidade-pdtic [orgaoId]="orgao.Id" campoId="s-necessidade-pdtic"
+                                      [(valor)]="form.NecessidadePdticId" [gravada]="necessidadeGravada"></app-pgia-necessidade-pdtic>
         </div>
       </div>
 

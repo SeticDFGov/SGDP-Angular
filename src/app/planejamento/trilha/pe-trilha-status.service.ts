@@ -13,11 +13,11 @@ import { statusDoPetic } from '../shared/pe-referenciais-rotulos';
 import { ChaveStatusPe, PerfilTrilhaPe } from './pe-trilhas';
 
 /**
- * feito: nada esperando · atencao: fila com itens esperando, algo devolvido ou
- * comentário aberto · pendente: há o que fazer · atrasado: prazo vencido ·
+ * feito: nada esperando · atencao: fila com itens esperando ou algo devolvido ·
+ * pendente: há o que fazer · atrasado: prazo vencido ·
  * nao_se_aplica: passo do PDTIC que o órgão marcou como não se aplica · E7:
  * aguardando (depende de outra coisa antes) e externo (feito fora do sistema) ·
- * F3: opcional (passo opcional ainda sem conteúdo: não cobra).
+ * F3: opcional (passo opcional ainda sem conteúdo, que não é exigido).
  */
 export type EstadoPassoPe = 'feito' | 'atencao' | 'pendente' | 'atrasado' | 'nao_se_aplica' | 'aguardando' | 'externo' | 'opcional';
 

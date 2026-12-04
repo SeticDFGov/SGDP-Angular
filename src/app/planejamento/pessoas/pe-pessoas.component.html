@@ -1,7 +1,7 @@
 <div citaPlanejamento class="tela-pgia max-w-5xl mx-auto space-y-5">
 
   <!-- Esperando o meu-papel: nenhuma consulta de pessoas antes dele -->
-  <p *ngIf="pode === null" role="status" class="text-sm text-gray-600">Conferindo o seu papel no módulo...</p>
+  <p *ngIf="pode === null" role="status" class="text-sm text-gray-600">Conferindo o papel no módulo...</p>
 
   <!-- Quem não administra o módulo: aviso, sem consulta nenhuma -->
   <div *ngIf="pode === false && !erroPapel" class="bg-white rounded-lg shadow p-6">
@@ -12,7 +12,7 @@
 
   <!-- A consulta do papel falhou (admin do SGDP, que tem a trilha mesmo assim) -->
   <div *ngIf="erroPapel" role="alert" class="bg-red-50 border border-red-200 text-red-900 rounded-lg p-5 text-sm leading-relaxed">
-    <p class="font-semibold">Não foi possível conferir o seu papel.</p>
+    <p class="font-semibold">Não foi possível conferir o papel.</p>
     <p class="mt-1">Sem ele, a lista de pessoas não abre.</p>
     <button type="button" (click)="tentarDeNovo()"
             class="mt-3 inline-flex items-center gap-1.5 px-4 py-2 rounded-md border border-red-300 bg-white text-sm font-semibold text-red-700 hover:bg-red-50">
@@ -120,7 +120,7 @@
                     <option [ngValue]="tirarAcesso">Tirar acesso ao módulo</option>
                   </select>
                   <p *ngIf="ehEuAdminDoModulo(p)" class="text-xs text-gray-500 italic mt-1">
-                    O seu próprio papel de administrador só outro administrador muda.
+                    O próprio papel de administrador só outro administrador muda.
                   </p>
                   <p *ngIf="semOrgaoNaEscolha(p)" class="text-xs text-amber-700 mt-1">
                     Sem órgão: a unidade da pessoa não está ligada a um órgão, e o papel de órgão só vale com órgão.

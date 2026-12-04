@@ -1,21 +1,21 @@
-<div class="tela-pgia max-w-6xl mx-auto">
+<div class="tela-pgia max-w-7xl mx-auto">
 
   <ng-container *ngIf="estado as e">
 
     <!-- Consultando o papel ou a trilha -->
     <p *ngIf="e.carga === 'carregando'" role="status"
        class="bg-white rounded-xl shadow-sm border border-gray-200 mb-5 px-5 py-4 text-sm text-gray-600">
-      {{ e.orgaoVisto !== null ? 'Carregando o passo a passo do órgão...' : 'Carregando o seu passo a passo...' }}
+      {{ e.orgaoVisto !== null ? 'Carregando o passo a passo do órgão...' : 'Carregando o passo a passo...' }}
     </p>
 
     <!-- Tem o módulo, mas não tem papel -->
     <div *ngIf="e.carga === 'sem-papel'" class="flex items-start gap-3 bg-amber-50 border border-amber-200 text-amber-900 rounded-xl p-5">
       <span class="material-icons text-amber-600" aria-hidden="true">person_off</span>
       <div class="text-sm leading-relaxed">
-        <h1 class="text-base font-semibold">Você ainda não tem um papel na Governança Estratégica</h1>
-        <p class="mt-1">O acesso está liberado, mas o papel diz o que você faz aqui: administrar o módulo, acompanhar os órgãos
-          pela SGDI, secretariar o CGTIC ou trabalhar no PDTIC do seu órgão.</p>
-        <p class="mt-1 font-semibold">Peça ao administrador do módulo para definir o seu papel.</p>
+        <h1 class="text-base font-semibold">Sem papel na Governança Estratégica</h1>
+        <p class="mt-1">O acesso está liberado, mas é o papel que diz o que se faz aqui: administrar o módulo, acompanhar os órgãos
+          pela SGDI, secretariar o CGTIC ou trabalhar no PDTIC do órgão.</p>
+        <p class="mt-1 font-semibold">O administrador do módulo define o papel.</p>
       </div>
     </div>
 
@@ -23,10 +23,10 @@
     <div *ngIf="e.carga === 'sem-orgao'" class="flex items-start gap-3 bg-amber-50 border border-amber-200 text-amber-900 rounded-xl p-5">
       <span class="material-icons text-amber-600" aria-hidden="true">domain_disabled</span>
       <div class="text-sm leading-relaxed">
-        <h1 class="text-base font-semibold">A sua unidade não está ligada a um órgão</h1>
-        <p class="mt-1">O passo a passo do PDTIC depende do órgão: é por ele que o sistema sabe os passos e os campos que você
-          preenche.</p>
-        <p class="mt-1 font-semibold">Peça à Administração do SGDP que ligue a sua unidade a um órgão.</p>
+        <h1 class="text-base font-semibold">A unidade não está ligada a um órgão</h1>
+        <p class="mt-1">O passo a passo do PDTIC depende do órgão: é por ele que o sistema sabe os passos e os campos a
+          preencher.</p>
+        <p class="mt-1 font-semibold">A Administração do SGDP liga a unidade a um órgão.</p>
       </div>
     </div>
 
@@ -34,7 +34,7 @@
     <div *ngIf="e.carga === 'erro'" role="alert" class="flex items-start gap-3 bg-red-50 border border-red-200 text-red-900 rounded-xl p-5">
       <span class="material-icons text-red-600" aria-hidden="true">error</span>
       <div class="text-sm leading-relaxed">
-        <h1 class="text-base font-semibold">Não foi possível carregar o seu papel na Governança Estratégica</h1>
+        <h1 class="text-base font-semibold">Não foi possível carregar o papel na Governança Estratégica</h1>
         <p class="mt-1">Se o problema continuar, avise a equipe que administra o sistema.</p>
         <button type="button" (click)="tentarDeNovo()"
                 class="mt-3 inline-flex items-center gap-1.5 px-4 py-2 rounded-md border border-red-300 bg-white text-sm font-semibold text-red-700 hover:bg-red-50">
@@ -56,7 +56,7 @@
           </button>
           <button *ngIf="e.orgaoVisto !== null" type="button" (click)="voltarParaMinhaTrilha()"
                   class="inline-flex items-center gap-1.5 px-4 py-2 rounded-md border border-gray-300 bg-white text-sm font-semibold text-gray-700 hover:bg-gray-50">
-            <span class="material-icons text-base" aria-hidden="true">arrow_back</span> Voltar para o meu passo a passo
+            <span class="material-icons text-base" aria-hidden="true">arrow_back</span> Voltar ao passo a passo do papel
           </button>
         </div>
       </div>
@@ -67,17 +67,16 @@
          class="mb-3 flex flex-col md:flex-row md:items-center gap-3 rounded-xl border border-amber-200 bg-amber-50 px-5 py-3 text-sm text-amber-900">
       <span class="material-icons text-amber-600" aria-hidden="true">visibility</span>
       <p class="flex-1 leading-relaxed">
-        <strong>Você está vendo o passo a passo do órgão {{ t.OrgaoSigla }} como ele vê.</strong>
-        <!-- F3: no modo livre, os passos saem do mínimo do decreto, dos opcionais e das formas que o órgão escolheu -->
-        <ng-container *ngIf="modoLivre; else doNivel">É só para ler. No modo livre, os passos são os do mínimo do decreto (nível
-          {{ t.NivelNome }}) e os outros do Guia, como opcionais, com as formas que o órgão escolheu e os ajustes feitos para ele. Os
-          dados são os do PDTIC dele.</ng-container>
-        <ng-template #doNivel>É só para ler. Os passos, as seções e os campos saem do nível do órgão ({{ t.NivelNome }}<ng-container *ngIf="t.NivelPadrao">, o padrão</ng-container>)
+        <strong>Passo a passo do órgão {{ t.OrgaoSigla }}, como o órgão vê.</strong>
+        <!-- F3: no modo livre, os passos saem do mínimo do decreto e dos opcionais (campo a campo, desde 2026-12-03) -->
+        <ng-container *ngIf="modoLivre; else doNivel">Só para ler. No modo livre, o mínimo do decreto (nível {{ t.NivelNome }}) é
+          obrigatório e o resto é opcional, com os ajustes feitos para o órgão. Os dados são os do PDTIC dele.</ng-container>
+        <ng-template #doNivel>Só para ler. Os passos, as seções e os campos saem do nível do órgão ({{ t.NivelNome }}<ng-container *ngIf="t.NivelPadrao">, o padrão</ng-container>)
           e dos ajustes feitos para ele. Os dados são os do PDTIC dele.</ng-template>
       </p>
       <button type="button" (click)="voltarParaMinhaTrilha()"
               class="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-md border border-amber-300 bg-white text-sm font-semibold text-amber-900 hover:bg-gray-50 whitespace-nowrap">
-        <span class="material-icons text-base" aria-hidden="true">arrow_back</span> Voltar para o meu passo a passo
+        <span class="material-icons text-base" aria-hidden="true">arrow_back</span> Voltar ao passo a passo do papel
       </button>
     </div>
 
@@ -95,13 +94,11 @@
       </div>
     </div>
 
-    <!-- Trilha do papel: fica sempre à vista, acima de cada tela -->
+    <!-- O papel, a visão do admin e as versões, acima da árvore e da tela -->
     <section *ngIf="e.carga === 'pronta' && e.trilha as trilha" citaPlanejamento class="bg-white rounded-xl shadow-sm border border-gray-200 mb-5">
-
-      <!-- Papel, visão do admin e visão geral -->
-      <div class="px-5 pt-4 pb-3 flex flex-wrap items-center justify-between gap-3 border-b border-gray-100">
+      <div class="px-5 pt-4 pb-3 flex flex-wrap items-center justify-between gap-3">
         <div class="min-w-0">
-          <p class="text-xs font-semibold uppercase tracking-wide text-purple-700">Seu passo a passo na Governança Estratégica · Decreto nº 48.900/2026</p>
+          <p class="text-xs font-semibold uppercase tracking-wide text-purple-700">Governança Estratégica · Decreto nº 48.900/2026</p>
           <!-- Espaço acima e abaixo do título: o contorno do foco (3 px, afastado 2 px; a barra de acessibilidade leva o
                foco a ele) não cobre a linha de cima (F1, B23) nem a de baixo (F2, B23) -->
           <h1 class="text-lg font-bold text-gray-900 truncate mt-2 mb-2">
@@ -123,133 +120,146 @@
             </button>
           </div>
         </div>
-        <div class="flex flex-wrap items-center gap-2">
-          <form *ngIf="podeTrocarVisao" (ngSubmit)="verTrilha()" class="flex flex-wrap items-center gap-2 text-xs text-gray-600">
-            <label for="pe-visao-trilha">Ver o passo a passo de</label>
-            <select id="pe-visao-trilha" [(ngModel)]="visaoEscolhida" name="pe-visao-trilha"
-                    class="max-w-xs border border-gray-300 rounded-md px-2 py-1.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
-              <optgroup [attr.label]="e.adminGeral ? 'Papéis centrais' : 'Seu passo a passo'">
-                <option *ngFor="let o of opcoesCentrais; trackBy: porValor" [value]="o.valor">{{ o.rotulo }}</option>
-              </optgroup>
-              <optgroup label="Passo a passo de um órgão, como o órgão vê">
-                <option *ngIf="opcaoOrgaoAvulsa as o" [value]="o.valor">{{ o.rotulo }}</option>
-                <option *ngFor="let o of opcoesOrgaos; trackBy: porValor" [value]="o.valor">{{ o.rotulo }}</option>
-                <option *ngIf="avisoOrgaos" value="" disabled>{{ avisoOrgaos }}</option>
-              </optgroup>
-            </select>
-            <button type="submit" [disabled]="!escolhaPendente"
-                    class="px-3 py-1.5 rounded-md bg-purple-600 text-white text-sm font-semibold hover:bg-purple-700 disabled:opacity-50">
-              Ver
-            </button>
-          </form>
-          <a [routerLink]="base"
-             class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium border transition-colors"
-             [ngClass]="naVisaoGeral ? 'bg-purple-600 text-white border-purple-600' : 'border-gray-300 text-gray-700 hover:bg-gray-50'"
-             [attr.aria-current]="naVisaoGeral ? 'page' : null">
-            <span class="material-icons text-base" aria-hidden="true">dashboard</span> Visão geral
-          </a>
-        </div>
-      </div>
-
-      <!-- Etapas numeradas. Com rolagem lateral (tela estreita), cada etapa é um botão: o Tab
-           chega a todas, e o navegador rola a lista até o botão com o foco -->
-      <ol class="px-3 py-3 flex gap-1 relative overflow-x-auto" aria-label="Etapas do passo a passo">
-        <li *ngFor="let etapa of trilha.etapas; let i = index" class="flex-1 min-w-[8.5rem]">
-          <button type="button" (click)="abrirEtapa(i)"
-                  class="w-full h-full flex items-center gap-2 px-3 py-2 rounded-lg text-left transition-colors"
-                  [ngClass]="etapaAberta === i ? 'bg-purple-50 ring-1 ring-purple-300' : 'hover:bg-gray-50'"
-                  [attr.aria-current]="etapaAberta === i ? 'step' : null"
-                  [title]="'Etapa ' + (i + 1) + ': ' + etapa.titulo + (textoEtapa(i) ? ' (' + textoEtapa(i) + ')' : '')">
-            <span class="relative shrink-0 w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold"
-                  [ngClass]="etapaAberta === i ? 'bg-purple-600 text-white' : 'bg-gray-100 text-gray-700'">
-              {{ i + 1 }}
-              <span class="absolute -top-0.5 -right-0.5 w-3 h-3 rounded-full border-2 border-white" [ngClass]="corBolinha(i)" aria-hidden="true"></span>
-            </span>
-            <span class="text-xs font-semibold leading-tight" [ngClass]="etapaAberta === i ? 'text-purple-800' : 'text-gray-700'">{{ etapa.rotulo }}<span *ngIf="textoEtapa(i) as t" class="sr-only"> ({{ t }})</span></span>
+        <form *ngIf="podeTrocarVisao" (ngSubmit)="verTrilha()" class="flex flex-wrap items-center gap-2 text-xs text-gray-600">
+          <label for="pe-visao-trilha">Ver o passo a passo de</label>
+          <select id="pe-visao-trilha" [(ngModel)]="visaoEscolhida" name="pe-visao-trilha"
+                  class="max-w-xs border border-gray-300 rounded-md px-2 py-1.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <optgroup [attr.label]="e.adminGeral ? 'Papéis centrais' : 'Passo a passo do papel'">
+              <option *ngFor="let o of opcoesCentrais; trackBy: porValor" [value]="o.valor">{{ o.rotulo }}</option>
+            </optgroup>
+            <optgroup label="Passo a passo de um órgão, como o órgão vê">
+              <option *ngIf="opcaoOrgaoAvulsa as o" [value]="o.valor">{{ o.rotulo }}</option>
+              <option *ngFor="let o of opcoesOrgaos; trackBy: porValor" [value]="o.valor">{{ o.rotulo }}</option>
+              <option *ngIf="avisoOrgaos" value="" disabled>{{ avisoOrgaos }}</option>
+            </optgroup>
+          </select>
+          <button type="submit" [disabled]="!escolhaPendente"
+                  class="px-3 py-1.5 rounded-md bg-purple-600 text-white text-sm font-semibold hover:bg-purple-700 disabled:opacity-50">
+            Ver
           </button>
-        </li>
-      </ol>
-
-      <!-- Passos da etapa aberta -->
-      <div *ngIf="etapa as et" class="px-5 pb-4 pt-3 border-t border-gray-100">
-        <p class="text-sm text-gray-700">
-          <strong class="text-gray-900">Etapa {{ (etapaAberta ?? 0) + 1 }} · {{ et.titulo }}.</strong> {{ et.resumo }}
-        </p>
-        <div class="flex flex-wrap gap-2 mt-3">
-          <!-- data-sem-dica: citação no título do passo não vira chip dentro do link -->
-          <a *ngFor="let p of passosDaEtapa(etapaAberta ?? 0)" [routerLink]="p.rota" [queryParams]="{ passo: p.numero }" data-sem-dica
-             class="inline-flex items-center gap-2 pl-1.5 pr-3 py-1.5 rounded-full border text-sm transition-colors"
-             [ngClass]="passoAtual?.numero === p.numero
-               ? 'bg-purple-600 border-purple-600 text-white'
-               : 'bg-white border-gray-300 text-gray-700 hover:bg-gray-50'"
-             [attr.aria-current]="passoAtual?.numero === p.numero ? 'step' : null">
-            <span class="px-1.5 py-0.5 rounded-full text-xs font-bold"
-                  [ngClass]="passoAtual?.numero === p.numero ? 'bg-white/10' : 'bg-gray-100 text-gray-700'">{{ p.numero }}</span>
-            {{ p.titulo }}<span *ngIf="p.semTela" class="sr-only"> (sem tela nesta versão do sistema)</span><span *ngIf="status(p) as s" class="sr-only"> ({{ textoLinkStatus(p, s) }})</span><span
-              *ngIf="validacao(p) as v" class="sr-only">, {{ textoValidacao(v) }}</span>
-            <span *ngIf="status(p) as s" class="material-icons text-base" aria-hidden="true"
-                  [ngClass]="passoAtual?.numero === p.numero ? 'text-white' : corIconeEstado(s.estado)">{{ iconeEstado(s.estado) }}</span>
-            <!-- B: a marca "validado pela equipe" (a dica e o texto para o leitor de tela dizem o que é) -->
-            <span *ngIf="validacao(p) as v" class="material-icons text-base" aria-hidden="true" [title]="textoValidacao(v)"
-                  [ngClass]="passoAtual?.numero === p.numero ? 'text-white' : corValidacao(v)">{{ iconeValidacao(v) }}</span>
-          </a>
-        </div>
-
-        <!-- O que fazer neste passo (sem o texto quando o título do passo basta; sem a caixa quando não há nada a mostrar) -->
-        <div *ngIf="passoAtual && temCaixaDoPasso(passoAtual)" class="mt-3 rounded-lg bg-purple-50 border border-purple-200 px-4 py-3 flex flex-col lg:flex-row lg:items-center gap-2 lg:gap-4 text-sm">
-          <div class="flex-1">
-            <p *ngIf="passoAtual.oQueFazer" class="text-gray-800 leading-relaxed">
-              <strong class="text-purple-800">O que fazer no passo {{ passoAtual.numero }}:</strong> {{ passoAtual.oQueFazer }}
-            </p>
-            <!-- Passo com mais de uma tela: o link de cada uma (a aberta marcada) -->
-            <ul *ngIf="passoAtual.telas?.length" class="flex flex-wrap gap-2 mt-2" [attr.aria-label]="'Telas do passo ' + passoAtual.numero" data-sem-dica>
-              <li *ngFor="let t of passoAtual.telas">
-                <a [routerLink]="t.rota" [queryParams]="{ passo: passoAtual.numero }" [attr.aria-current]="rotaAtual === t.rota ? 'page' : null"
-                   class="inline-flex items-center px-3 py-1.5 rounded-full border text-sm transition-colors"
-                   [ngClass]="rotaAtual === t.rota ? 'bg-purple-600 border-purple-600 text-white' : 'bg-white border-gray-300 text-gray-700 hover:bg-gray-50'">{{ t.titulo }}</a>
-              </li>
-            </ul>
-          </div>
-          <span *ngIf="passoAtual.baseLegal" class="text-xs text-gray-600">Base legal: {{ passoAtual.baseLegal }}</span>
-          <span *ngIf="passoAtual.guia" class="text-xs text-gray-600">{{ guia(passoAtual) }}</span>
-          <!-- O selo quebra a linha quando o texto é longo (sem isso, no celular, ele saía da tela, F1, A02) -->
-          <span *ngIf="status(passoAtual) as s"
-                class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-xs font-semibold"
-                [ngClass]="classeEstado(s.estado)">
-            <span class="material-icons text-sm" aria-hidden="true">{{ iconeEstado(s.estado) }}</span>{{ s.texto }}
-          </span>
-          <!-- O porquê de aguardando, atrasado e fora do sistema: em texto, não só na cor -->
-          <span *ngIf="status(passoAtual)?.motivo as m" class="text-xs text-gray-700">{{ m }}</span>
-        </div>
+        </form>
       </div>
     </section>
   </ng-container>
 
-  <!-- Tela do passo (ou a visão geral): só com a trilha montada -->
-  <ng-container *ngIf="estado?.carga === 'pronta'">
-    <router-outlet (activate)="aoAtivarTela($event)" (deactivate)="aoDesativarTela()"></router-outlet>
+  <!-- 2026-12-03 (Anexo I das considerações da SBGP): a árvore das etapas e dos passos à esquerda, como o painel de
+       navegação do Word, e a tela à direita. Em tela estreita, a árvore vira um menu que abre e fecha -->
+  <div *ngIf="estado?.carga === 'pronta'" class="flex flex-col lg:flex-row lg:items-start gap-5 lg:gap-6">
 
-    <!-- Anterior / próximo passo, na ordem da trilha -->
-    <nav *ngIf="passoAtual" class="max-w-5xl mx-auto mt-6 mb-2 flex flex-col sm:flex-row gap-3 justify-between" aria-label="Navegação entre os passos">
-      <button *ngIf="anterior as a; else semAnterior" type="button" (click)="irPara(a)"
-              class="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg border border-gray-300 bg-white text-sm text-gray-700 hover:bg-gray-50 text-left">
-        <span class="material-icons text-lg" aria-hidden="true">arrow_back</span>
-        <span><span class="block text-xs text-gray-500">Passo anterior</span>{{ a.numero }} · {{ a.titulo }}</span>
+    <nav *ngIf="estado?.trilha as trilha" aria-label="Passo a passo" data-sem-dica class="lg:w-72 shrink-0">
+      <button type="button" (click)="alternarMenu()" [attr.aria-expanded]="menuAberto" aria-controls="pe-arvore"
+              class="lg:hidden w-full flex items-center gap-2 px-4 py-2.5 rounded-xl border border-gray-200 bg-white shadow-sm text-sm font-semibold text-gray-800 text-left">
+        <span class="material-icons text-purple-700" aria-hidden="true">{{ menuAberto ? 'close' : 'menu' }}</span>
+        <span class="flex-1 min-w-0 truncate">Etapas e passos<ng-container *ngIf="passoAtual"> · passo {{ passoAtual.numero }}</ng-container></span>
       </button>
-      <ng-template #semAnterior><span></span></ng-template>
 
-      <button *ngIf="proximo as p; else fimTrilha" type="button" (click)="irPara(p)"
-              class="inline-flex items-center justify-end gap-2 px-4 py-2.5 rounded-lg bg-purple-600 text-white text-sm font-medium hover:bg-purple-700 text-right">
-        <span><span class="block text-xs">Próximo passo</span>{{ p.numero }} · {{ p.titulo }}</span>
-        <span class="material-icons text-lg" aria-hidden="true">arrow_forward</span>
-      </button>
-      <ng-template #fimTrilha>
-        <a [routerLink]="base" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-green-700 text-white text-sm font-medium hover:bg-green-800">
-          <span class="material-icons text-lg" aria-hidden="true">flag</span> Fim do passo a passo: voltar à visão geral
+      <div id="pe-arvore" class="lg:block bg-white rounded-xl shadow-sm border border-gray-200 py-3 px-2" [ngClass]="menuAberto ? 'mt-2' : 'hidden'">
+        <a [routerLink]="base" [attr.aria-current]="naVisaoGeral ? 'page' : null" (click)="aoEscolherNaArvore()"
+           class="flex items-center gap-2 px-2 py-1.5 rounded-md text-sm"
+           [ngClass]="naVisaoGeral ? 'bg-purple-50 text-purple-800 font-semibold' : 'text-gray-700 hover:bg-gray-50'">
+          <span class="material-icons text-base" aria-hidden="true">dashboard</span> Visão geral
         </a>
-      </ng-template>
+
+        <div *ngFor="let b of blocos; let bi = index; trackBy: porIndice" class="mt-2">
+          <!-- Bloco (no passo a passo do órgão): "Preparação, diagnóstico e planejamento" e "Acompanhamento" -->
+          <button *ngIf="b.titulo" type="button" (click)="alternarBloco(bi)" [attr.aria-expanded]="!blocoFechado(bi)"
+                  [attr.aria-controls]="'pe-arvore-bloco-' + bi"
+                  class="w-full flex items-center gap-1 px-1 py-1.5 rounded-md text-left text-xs font-semibold uppercase tracking-wide text-purple-700 hover:bg-gray-50">
+            <span class="material-icons text-base" aria-hidden="true">{{ blocoFechado(bi) ? 'arrow_right' : 'arrow_drop_down' }}</span>
+            <span class="min-w-0">{{ b.titulo }}</span>
+          </button>
+          <ul [id]="'pe-arvore-bloco-' + bi" [hidden]="blocoFechado(bi)">
+            <li *ngFor="let i of b.etapas; trackBy: porIndice">
+              <!-- Etapa: abre e fecha os passos (a do passo atual fica aberta) -->
+              <button type="button" (click)="alternarEtapa(i)" [attr.aria-expanded]="etapaAberta(i)" [attr.aria-controls]="'pe-arvore-etapa-' + i"
+                      class="w-full flex items-start gap-1 px-1 py-1.5 rounded-md text-left text-sm font-semibold text-gray-900 hover:bg-gray-50">
+                <span class="material-icons text-base text-gray-600" aria-hidden="true">{{ etapaAberta(i) ? 'arrow_drop_down' : 'arrow_right' }}</span>
+                <span class="flex-1 min-w-0 leading-snug">{{ i + 1 }} {{ trilha.etapas[i].titulo }}<span *ngIf="textoEtapa(i) as t" class="sr-only"> ({{ t }})</span></span>
+                <span class="shrink-0 w-3 h-3 mt-1 mr-1 rounded-full" [ngClass]="corBolinha(i)" aria-hidden="true" [title]="textoEtapa(i)"></span>
+              </button>
+              <ul [id]="'pe-arvore-etapa-' + i" [hidden]="!etapaAberta(i)" class="ml-6 mb-1 border-l-2 border-gray-200">
+                <li *ngFor="let p of passosDaEtapa(i); trackBy: porNumero">
+                  <a [routerLink]="p.rota" [queryParams]="{ passo: p.numero }" [attr.aria-current]="passoAtual?.numero === p.numero ? 'page' : null"
+                     (click)="aoEscolherNaArvore()"
+                     class="flex items-start gap-1.5 pl-2 pr-1 py-1 rounded-md text-sm leading-snug"
+                     [ngClass]="passoAtual?.numero === p.numero ? 'bg-purple-50 text-purple-800 font-semibold' : 'text-gray-700 hover:bg-gray-50'">
+                    <span class="flex-1 min-w-0">{{ p.numero }} {{ p.titulo }}<span *ngIf="p.semTela" class="sr-only"> (sem tela nesta versão do sistema)</span><span
+                      *ngIf="status(p) as s" class="sr-only"> ({{ textoLinkStatus(p, s) }})</span><span
+                      *ngIf="validacao(p) as v" class="sr-only">, {{ textoValidacao(v) }}</span></span>
+                    <!-- A situação em ícone (o texto vai para o leitor de tela, acima, e para a dica) -->
+                    <span *ngIf="status(p) as s" class="material-icons text-base shrink-0" aria-hidden="true" [title]="textoLinkStatus(p, s)"
+                          [ngClass]="corIconeEstado(s.estado)">{{ iconeEstado(s.estado) }}</span>
+                    <span *ngIf="validacao(p) as v" class="material-icons text-base shrink-0" aria-hidden="true" [title]="textoValidacao(v)"
+                          [ngClass]="corValidacao(v)">{{ iconeValidacao(v) }}</span>
+                  </a>
+                </li>
+              </ul>
+            </li>
+          </ul>
+        </div>
+      </div>
     </nav>
-  </ng-container>
+
+    <!-- A tela do passo (ou a visão geral) -->
+    <div class="flex-1 min-w-0">
+      <!-- O passo: as telas dele, a base legal, o guia, a situação (só nos passos centrais: a tela do passo do órgão já
+           mostra a dela) e a orientação, que abre e fecha -->
+      <div *ngIf="passoAtual && temCaixaDoPasso(passoAtual)" citaPlanejamento
+           class="mb-5 rounded-lg bg-purple-50 border border-purple-200 px-4 py-3 text-sm">
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <!-- Passo com mais de uma tela: o link de cada uma (a aberta marcada) -->
+          <ul *ngIf="passoAtual.telas?.length" class="flex flex-wrap gap-2" [attr.aria-label]="'Telas do passo ' + passoAtual.numero" data-sem-dica>
+            <li *ngFor="let t of passoAtual.telas">
+              <a [routerLink]="t.rota" [queryParams]="{ passo: passoAtual.numero }" [attr.aria-current]="rotaAtual === t.rota ? 'page' : null"
+                 class="inline-flex items-center px-3 py-1.5 rounded-full border text-sm transition-colors"
+                 [ngClass]="rotaAtual === t.rota ? 'bg-purple-600 border-purple-600 text-white' : 'bg-white border-gray-300 text-gray-700 hover:bg-gray-50'">{{ t.titulo }}</a>
+            </li>
+          </ul>
+          <span *ngIf="passoAtual.baseLegal" class="text-xs text-gray-600">Base legal: {{ passoAtual.baseLegal }}</span>
+          <span *ngIf="passoAtual.guia" class="text-xs text-gray-600">{{ guia(passoAtual) }}</span>
+          <!-- O selo quebra a linha quando o texto é longo (sem isso, no celular, ele saía da tela, F1, A02) -->
+          <ng-container *ngIf="!passoAtual.doOrgao">
+            <span *ngIf="status(passoAtual) as s"
+                  class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-xs font-semibold"
+                  [ngClass]="classeEstado(s.estado)">
+              <span class="material-icons text-sm" aria-hidden="true">{{ iconeEstado(s.estado) }}</span>{{ s.texto }}
+            </span>
+            <!-- O porquê de aguardando e atrasado: em texto, não só na cor -->
+            <span *ngIf="status(passoAtual)?.motivo as m" class="text-xs text-gray-700">{{ m }}</span>
+          </ng-container>
+          <button *ngIf="passoAtual.oQueFazer" type="button" (click)="orientacaoAberta = !orientacaoAberta"
+                  [attr.aria-expanded]="orientacaoAberta" aria-controls="pe-orientacao-passo"
+                  class="inline-flex items-center gap-1 text-xs font-semibold text-purple-800 underline">
+            <span class="material-icons text-base" aria-hidden="true">help_outline</span> Orientação
+          </button>
+        </div>
+        <p id="pe-orientacao-passo" [hidden]="!orientacaoAberta || !passoAtual.oQueFazer" class="mt-2 text-gray-800 leading-relaxed">{{ passoAtual.oQueFazer }}</p>
+      </div>
+
+      <router-outlet (activate)="aoAtivarTela($event)" (deactivate)="aoDesativarTela()"></router-outlet>
+
+      <!-- Anterior / próximo passo, na ordem do passo a passo -->
+      <nav *ngIf="passoAtual" class="mt-6 mb-2 flex flex-col sm:flex-row gap-3 justify-between" aria-label="Navegação entre os passos">
+        <button *ngIf="anterior as a; else semAnterior" type="button" (click)="irPara(a)"
+                class="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg border border-gray-300 bg-white text-sm text-gray-700 hover:bg-gray-50 text-left">
+          <span class="material-icons text-lg" aria-hidden="true">arrow_back</span>
+          <span><span class="block text-xs text-gray-500">Passo anterior</span>{{ a.numero }} {{ a.titulo }}</span>
+        </button>
+        <ng-template #semAnterior><span></span></ng-template>
+
+        <button *ngIf="proximo as p; else fimTrilha" type="button" (click)="irPara(p)"
+                class="inline-flex items-center justify-end gap-2 px-4 py-2.5 rounded-lg bg-purple-600 text-white text-sm font-medium hover:bg-purple-700 text-right">
+          <span><span class="block text-xs">Próximo passo</span>{{ p.numero }} {{ p.titulo }}</span>
+          <span class="material-icons text-lg" aria-hidden="true">arrow_forward</span>
+        </button>
+        <ng-template #fimTrilha>
+          <a [routerLink]="base" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-green-700 text-white text-sm font-medium hover:bg-green-800">
+            <span class="material-icons text-lg" aria-hidden="true">flag</span> Fim do passo a passo: voltar à visão geral
+          </a>
+        </ng-template>
+      </nav>
+    </div>
+  </div>
 
   <!-- As confirmações de todas as telas do módulo (F1, A04 e B03: nada de confirm do navegador) -->
   <app-pe-confirmacao></app-pe-confirmacao>

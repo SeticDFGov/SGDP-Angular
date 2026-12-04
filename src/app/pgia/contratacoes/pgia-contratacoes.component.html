@@ -80,6 +80,10 @@
           <span class="inline-block px-2 py-0.5 rounded-full text-xs font-semibold mt-2"
                 [ngClass]="badgeClasse(classificacaoContrato)">{{ classificacaoContrato }}</span>
         </div>
+        <div class="md:col-span-2" *ngIf="orgao">
+          <app-pgia-necessidade-pdtic [orgaoId]="orgao.Id" campoId="ct-necessidade-pdtic"
+                                      [(valor)]="contratoForm.NecessidadePdticId" [gravada]="necessidadeGravadaContrato"></app-pgia-necessidade-pdtic>
+        </div>
 
         <div>
           <label class="block text-sm font-semibold mb-1">O contrato veda treinar modelos com dados do GDF? <span class="text-red-600">*</span></label>
@@ -298,7 +302,13 @@
               <td class="px-3 py-2 whitespace-nowrap">{{ c.NumeroContrato }}
                 <div class="text-xs text-gray-500">{{ c.ProcessoSei }}</div>
               </td>
-              <td class="px-3 py-2 leading-relaxed">{{ c.Objeto }}</td>
+              <td class="px-3 py-2 leading-relaxed">{{ c.Objeto }}
+                <div *ngIf="c.NecessidadePdticDescricao" class="mt-1 text-xs text-gray-600">
+                  <strong class="text-gray-800">Necessidade do PDTIC:</strong>
+                  {{ c.NecessidadePdticCodigo ? c.NecessidadePdticCodigo + ' · ' : '' }}{{ c.NecessidadePdticDescricao }}
+                  (PDTIC {{ c.NecessidadePdticVersao }})
+                </div>
+              </td>
               <td class="px-3 py-2">{{ c.FornecedorNome }}</td>
               <td class="px-3 py-2">
                 <span *ngIf="c.SistemaDenominacao">{{ c.SistemaDenominacao }}</span>

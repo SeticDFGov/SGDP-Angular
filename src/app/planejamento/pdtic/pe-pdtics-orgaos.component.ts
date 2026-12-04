@@ -22,11 +22,11 @@ const SITUACOES: PeSituacaoPdtic[] = [
 ];
 
 /**
- * Os PDTICs dos órgãos (segunda tela do passo "Analise o PDTIC de cada órgão"; o
+ * Os PDTICs dos órgãos (segunda tela do passo "Analisar o PDTIC de cada órgão"; o
  * administrador do módulo, a Secretaria do CGTIC e o admin do SGDP também veem):
  * a lista dos PDTICs atuais de todos os órgãos (GET pdtic, paginado), com a
- * situação e o nível, e o botão que abre a trilha do órgão (só para ler) para
- * comentar os passos; desde a E5, também "Ver o documento", que abre a trilha já
+ * situação e o nível, e o botão que abre a trilha do órgão (só para ler; os
+ * comentários nos passos saíram em 2026-12-03); desde a E5, também "Ver o documento", que abre a trilha já
  * no passo do documento. Papel de órgão vê um aviso e a tela não consulta nada.
  *
  * F3 (correções): no modo livre (pelo `infoNiveis`), a coluna do nível passa a
@@ -174,7 +174,7 @@ export class PePdticsOrgaosComponent implements OnInit {
     });
   }
 
-  /** Abre a trilha do órgão, só para ler, onde cada passo tem os comentários. */
+  /** Abre a trilha do órgão, só para ler. */
   abrirTrilha(p: PePdtic): void {
     this.estadoService.verOrgao(p.OrgaoId);
     this.router.navigate([BASE_PE]);

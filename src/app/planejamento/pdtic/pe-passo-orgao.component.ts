@@ -7,7 +7,7 @@ import { Subscription } from 'rxjs';
 import { filter } from 'rxjs/operators';
 import {
   PeCampoTrilha, PeCiclo, PeFormatoPlanilha, PeNaoSeAplica, PePassoSituacao, PePassoTrilha, PePdtic, PeRegistro, PeSecaoTrilha,
-  PeSituacaoPassoPdtic, PeTipoCiclo, PeTrilhaOrgao
+  PeSituacaoPassoPdtic, PeTipoCiclo
 } from '../../../api/planejamento/interface';
 import { NotificationService } from '../../core/services/notification.service';
 import { PapeisPlanejamento } from '../../core/acessos/papeis-planejamento';
@@ -17,7 +17,7 @@ import { PeConfirmacaoService } from '../shared/pe-confirmacao.service';
 import { mensagemErroDownload, salvarResposta } from '../shared/pe-download';
 import { NomesDoModelo, descricaoCampo, rotuloTipoPasso } from '../shared/pe-modelo-rotulos';
 import {
-  GrupoPassoPdtic, ORIGEM_ART4, SECAO_APROVACAO_AUTORIDADE, SECAO_AVALIACAO_COMITE, SECAO_CRONOGRAMA, SECAO_PRINCIPIOS,
+  GrupoPassoPdtic, ORIGEM_ART4, SECAO_APROVACAO_AUTORIDADE, SECAO_AVALIACAO_COMITE, SECAO_PRINCIPIOS,
   SECAO_PUBLICACAO, TIPOS_PASSO_COM_SECOES, TIPOS_PASSO_COM_TELA, aceitaNaoSeAplica, classeEstadoPasso, ehPassoSistemasIa,
   grupoDoPasso, iconeEstadoPasso, itemDaSecaoPdtic, motivoLeituraDoPasso, passoTemFluxos, pdticAntesDaPublicacao,
   pdticDepoisDaPublicacao, pdticVigente, situacaoDaVersaoNaFrase, statusDoPassoPdtic, textoDoStatus, textoPrincipiosDoArt4
@@ -43,15 +43,12 @@ import { PeCiclosListaComponent } from '../acompanhamento/pe-ciclos-lista.compon
 import { PeGradeCicloComponent } from '../acompanhamento/pe-grade-ciclo.component';
 import { PeCicloFechamentoComponent } from '../acompanhamento/pe-ciclo-fechamento.component';
 import { PeAcaoPdticComponent } from './pe-acao-pdtic.component';
-import { PeComentariosPassoComponent } from './pe-comentarios-passo.component';
 import { PeNaoSeAplicaComponent } from './pe-nao-se-aplica.component';
 import { PePassoDeliberacaoComponent } from './pe-passo-deliberacao.component';
 import { PePassoEnvioComponent } from './pe-passo-envio.component';
 import { PePassoPublicacaoComponent } from './pe-passo-publicacao.component';
 import { PeSistemasIaPgiaComponent } from './pe-sistemas-ia-pgia.component';
-import { PeSugerirCronogramaComponent } from './pe-sugerir-cronograma.component';
 import { PeTemasAcoesComponent } from './pe-temas-acoes.component';
-import { PeFormaPassoComponent } from './pe-forma-passo.component';
 import { PeValidacaoPassoComponent } from './pe-validacao-passo.component';
 
 /**
@@ -60,11 +57,12 @@ import { PeValidacaoPassoComponent } from './pe-validacao-passo.component';
  *
  * - Passo de dados (e o de conferência dos temas): as seções do passo com os
  *   componentes genéricos de registros (formulário ou tabela), com a fonte do
- *   PDTIC (`pdtic/{id}`), os obrigatórios marcados e os botões de planilha da
- *   seção. A situação do passo e os avisos do guia vêm do servidor.
- * - "Não se aplica" com a justificativa, só onde o passo aceita (opcional no
- *   nível do órgão, não travado), e os comentários do passo (a SGDI comenta; a
- *   equipe do órgão responde e resolve).
+ *   PDTIC (`pdtic/{id}`) e os obrigatórios marcados. Desde 2026-12-03 (campo a
+ *   campo), todas as seções e todos os campos do passo, com o "não se aplica" da
+ *   seção opcional e do campo opcional nos próprios componentes. A situação do
+ *   passo e os avisos (do guia e da vigência) vêm do servidor.
+ * - "Não se aplica" do passo, com a justificativa, só onde o passo aceita
+ *   (opcional no nível do órgão, não travado).
  * - Passo dos sistemas de IA (inciso VIII): o inventário do PGIA antes das seções.
  *   Passo de conferência dos temas (V, VI e IX): as ações por tema antes da seção
  *   das justificativas.
@@ -76,8 +74,6 @@ import { PeValidacaoPassoComponent } from './pe-validacao-passo.component';
  *   passo, pelo `@defer`).
  * - Passo da metodologia (ou passo do tipo fluxo, E6): o editor guiado dos
  *   fluxos do órgão, depois das seções, também num pacote próprio pelo `@defer`.
- *   Na seção do cronograma do plano de trabalho, enquanto ela está vazia, o
- *   "Sugerir o cronograma pelos fluxos".
  *
  * - Caminho da aprovação (E7): no passo de aprovação, a seção da decisão com o que
  *   registrar e, na avaliação do comitê (6.1) com a decisão "revisar", "Abrir a
@@ -101,7 +97,7 @@ import { PeValidacaoPassoComponent } from './pe-validacao-passo.component';
  *   do comitê, a revisão sai da decisão "revisar" da avaliação mais recente. Tudo
  *   isso carrega num pacote próprio, pelo `@defer`, só nesses passos.
  *
- * - E8: a "Planilha deste passo", antes das seções: os dados de todas as seções do
+ * - E8: a "Planilha deste passo", no fim da tela (desde 2026-12-03): os dados de todas as seções do
  *   passo num arquivo só (XLSX com uma aba por seção e a Leia-me; CSV, ou um .zip
  *   com um CSV por seção quando há mais de uma), para todo mundo que lê o PDTIC; no
  *   passo por ciclo, a do ciclo à vista. As seções do passo não têm mais os botões
@@ -121,10 +117,9 @@ const ESPERA_AVISO_SALVO_MS = 1500;
   standalone: true,
   imports: [
     CommonModule, RouterModule, CitaPlanejamentoDirective, PeSecaoRegistrosComponent, PeNaoSeAplicaComponent,
-    PeComentariosPassoComponent, PeSistemasIaPgiaComponent, PeTemasAcoesComponent, PeDocumentoPreviaComponent,
-    PeFluxoEditorComponent, PeSugerirCronogramaComponent, PePassoEnvioComponent, PePassoDeliberacaoComponent,
-    PePassoPublicacaoComponent, PeAcaoPdticComponent, PeCiclosListaComponent, PeGradeCicloComponent, PeCicloFechamentoComponent,
-    PeFormaPassoComponent, PeValidacaoPassoComponent
+    PeSistemasIaPgiaComponent, PeTemasAcoesComponent, PeDocumentoPreviaComponent, PeFluxoEditorComponent,
+    PePassoEnvioComponent, PePassoDeliberacaoComponent, PePassoPublicacaoComponent, PeAcaoPdticComponent,
+    PeCiclosListaComponent, PeGradeCicloComponent, PeCicloFechamentoComponent, PeValidacaoPassoComponent
   ],
   templateUrl: './pe-passo-orgao.component.html',
   // Elemento de bloco: o espaço vertical da pilha em volta vale para ele (em linha, o padrão, não vale)
@@ -163,10 +158,6 @@ export class PePassoOrgaoComponent implements OnInit, AfterViewChecked {
   abrindo = false;
   /** Os fluxos do órgão para o editor (E6): a cópia do órgão neste PDTIC. */
   fonteFluxos: PeFonteFluxos | null = null;
-  /** O passo onde o órgão adapta os fluxos (link da sugestão do cronograma). */
-  passoFluxos: { numero: string; rota: string } | null = null;
-  /** Recarga de cada seção (pela chave): a sugestão do cronograma cria registros por fora. */
-  private readonly recargas = new Map<string, number>();
   /** E7: a decisão gravada em cada seção de aprovação do passo (pela chave da seção). */
   decisoes: Record<string, string | null> = {};
   /** F2: quantos princípios do art. 4º a tabela dos princípios tem (o texto do passo fala deles). */
@@ -218,12 +209,6 @@ export class PePassoOrgaoComponent implements OnInit, AfterViewChecked {
   /** Fluxo mudado e ainda não salvo (passo da metodologia). */
   private fluxosSujos = false;
   private focoPendente: string | null = null;
-  /**
-   * A seção que recebe o foco no título quando terminar de carregar de novo (a
-   * sugestão do cronograma): o título é recriado na recarga, e o foco dado antes
-   * ficaria num elemento que sai da tela.
-   */
-  private focarSecaoAoCarregar: string | null = null;
   /** Uma mudança foi salva: a próxima situação que chegar é comparada com a de antes. */
   private esperandoSituacao = false;
   private destruida = false;
@@ -461,9 +446,7 @@ export class PePassoOrgaoComponent implements OnInit, AfterViewChecked {
   /** O quadro do passo opcional sem conteúdo (no modo definido, sem falar do nível alcançado, que ele não mostra). */
   get textoOpcional(): string {
     const inicio = 'Passo opcional: o envio do PDTIC não depende dele.';
-    return this.modoLivre
-      ? `${inicio} Preencha se o órgão quiser detalhar o plano; ele conta para o nível alcançado.`
-      : `${inicio} Preencha se o órgão quiser detalhar o plano.`;
+    return this.modoLivre ? `${inicio} Conta para o nível alcançado.` : inicio;
   }
 
   /** O selo "Obrigatório/Opcional no nível" (no modo livre, sem o nível; some quando repete o selo da situação). */
@@ -476,42 +459,10 @@ export class PePassoOrgaoComponent implements OnInit, AfterViewChecked {
     return p.AjustadoParaOrgao ? `${rotulo} para o órgão` : rotulo;
   }
 
-  /** O passo sem seções: no modo livre, fala da forma em uso; no definido, do nível do órgão. */
+  /** O passo sem seções (no modo definido, no nível do órgão). */
   get textoSemSecoes(): string {
-    const forma = this.passo?.Detalhe?.NivelNome;
-    const onde = this.modoLivre ? (forma ? `na forma ${forma}` : 'nesta forma') : `no nível ${this.nomeNivel}`;
-    return `Este passo não tem seções ${onde}. Se faltam campos, fale com o administrador do módulo.`;
-  }
-
-  /** "Forma deste passo": no modo livre, o passo com duas formas ou mais. */
-  get mostraForma(): boolean {
-    return this.modoLivre && (this.passo?.OpcoesDetalhe?.length ?? 0) > 1;
-  }
-
-  /** Troca a forma: quem grava no passo agora, com papel que grava (a equipe do PDTIC, o administrador do módulo, o admin do SGDP). */
-  get podeTrocarForma(): boolean {
-    return this.podeEditarPasso && (this.estadoService.ehEquipeDoOrgao || this.estadoService.ehAdministrador);
-  }
-
-  /** O órgão do passo a passo à vista (a forma se grava para ele). */
-  get orgaoDaTrilha(): number | null {
-    return this.estadoService.atual?.trilhaOrgao?.OrgaoId ?? null;
-  }
-
-  /** O nível base do modo livre (no passo a passo do modo livre, o nível que vem nele). */
-  get nivelBaseId(): number | null {
-    return this.estadoService.atual?.trilhaOrgao?.NivelId ?? null;
-  }
-
-  /**
-   * A forma do passo mudou: o passo a passo do órgão (a resposta) entra no estado, as
-   * seções do passo vêm de novo (os campos mudaram) e as mudanças não salvas, que a
-   * troca já confirmou, saem.
-   */
-  aoTrocarForma(trilha: PeTrilhaOrgao): void {
-    this.sujas.clear();
-    this.estadoService.aplicarTrilha(trilha);
-    for (const secao of this.passo?.Secoes ?? []) this.recarregarSecao(secao);
+    const onde = this.modoLivre ? '' : ` no nível ${this.nomeNivel}`;
+    return `Este passo não tem seções${onde}. Se faltam campos, fale com o administrador do módulo.`;
   }
 
   /** B: o quadro da validação aparece nos passos que aceitam (a resposta anterior da API não traz: nenhum). */
@@ -590,10 +541,10 @@ export class PePassoOrgaoComponent implements OnInit, AfterViewChecked {
         return `Preencha o resumo do período e salve. O ciclo se fecha${onde}.`;
       }
       return 'Preencha o resumo do período e feche o ciclo até o prazo. O sistema gera o relatório de acompanhamento (RA), logo '
-        + 'abaixo, para você ajustar os textos e baixar.';
+        + 'abaixo, para ajustar os textos e baixar.';
     }
     if (this.tipoCiclo === 'avaliacao') {
-      return 'Escolha a avaliação (ou abra uma, quando o comitê pedir) e preencha as seções. Campos com asterisco são obrigatórios.';
+      return 'Escolha a avaliação (ou abra uma, quando o comitê pedir) e preencha as seções.';
     }
     if (this.passoEnvio) {
       // D3: depois da devolução do CGTIC, a versão ajustada volta ao comitê interno: a aprovação do SGTIC se registra de novo
@@ -613,7 +564,7 @@ export class PePassoOrgaoComponent implements OnInit, AfterViewChecked {
     if (principios && this.principiosDoArt4 > 0) {
       return textoPrincipiosDoArt4(principios.Campos.some(c => c.Chave === 'criterio_priorizacao'));
     }
-    return 'Salve cada seção. O passo fica feito quando as obrigatórias estão preenchidas; os campos com asterisco são obrigatórios.';
+    return 'O passo fica feito quando as seções obrigatórias estão preenchidas.';
   }
 
   /** O que registrar num passo de aprovação (a avaliação do comitê decide entre seguir e revisar). */
@@ -622,18 +573,6 @@ export class PePassoOrgaoComponent implements OnInit, AfterViewChecked {
       return 'Registre a decisão do comitê. A decisão "revisar" libera a abertura de uma versão nova do PDTIC.';
     }
     return 'Registre a decisão. Se for "devolvido", ajuste o que foi pedido e registre a nova decisão quando vier a aprovação.';
-  }
-
-  get podeComentar(): boolean {
-    return this.estadoService.podeComentarPdtic;
-  }
-
-  get podeResponder(): boolean {
-    return this.estadoService.podeResponderComentario;
-  }
-
-  get email(): string | null {
-    return this.estadoService.emailUsuario;
   }
 
   /**
@@ -648,10 +587,10 @@ export class PePassoOrgaoComponent implements OnInit, AfterViewChecked {
     // No passo do documento, o que se baixa são as versões em PDF
     const baixa = this.passoDocumento ? 'baixa as versões em PDF' : 'baixa as planilhas';
     if (estado?.orgaoVisto !== null) {
-      return `Você está lendo o PDTIC do órgão ${this.siglaOrgao}. Quem preenche é a equipe do PDTIC.`;
+      return `PDTIC do órgão ${this.siglaOrgao}, só para leitura. Quem preenche é a equipe do PDTIC.`;
     }
     if (estado?.meuPapel?.Papel === PapeisPlanejamento.OrgaoConsulta) {
-      return `Seu papel é de consulta: você lê o PDTIC e ${baixa}. Quem preenche é a equipe do PDTIC.`;
+      return `Papel de consulta: lê o PDTIC e ${baixa}. Quem preenche é a equipe do PDTIC.`;
     }
     if (this.status?.estado === 'externo') {
       return 'Passo feito fora do sistema: consta no PDF do PDTIC registrado.';
@@ -671,7 +610,7 @@ export class PePassoOrgaoComponent implements OnInit, AfterViewChecked {
         ? `${qual} está ${this.tipoCiclo === 'avaliacao' ? 'fechada' : 'fechado'}: só leitura. Para mudar, reabra${onde}.`
         : `${qual} ainda não começou${ciclo.Inicio ? `: os dados entram a partir de ${textoData(ciclo.Inicio)}` : ''}.`;
     }
-    return `Você pode consultar e ${baixa.replace('baixa ', 'baixar ')}. Quem preenche é a equipe do PDTIC.`;
+    return `Só consulta (e ${baixa.replace('baixa ', 'baixar ')}). Quem preenche é a equipe do PDTIC.`;
   }
 
   /** O quadro "por que só leio" no alto: passos que gravam algo (seções, documento, fluxos) e que a pessoa não edita agora. */
@@ -811,7 +750,7 @@ export class PePassoOrgaoComponent implements OnInit, AfterViewChecked {
   /** Quem vê o órgão sem PDTIC e não pode abrir: o motivo. */
   get quemAbre(): string {
     if (this.estadoService.atual?.orgaoVisto !== null) return 'Quem começa é a equipe do PDTIC.';
-    return 'Quem começa é a equipe do PDTIC. Seu papel é de consulta.';
+    return 'Quem começa é a equipe do PDTIC. O papel de consulta só lê.';
   }
 
   // ── Seções ────────────────────────────────────────────────────────────────
@@ -943,17 +882,12 @@ export class PePassoOrgaoComponent implements OnInit, AfterViewChecked {
 
   /**
    * Os registros de uma seção chegaram (carga terminada ou mudança salva): guarda
-   * a decisão das aprovações (E7) e, depois de uma recarga pedida pela tela, leva o
-   * foco ao título da seção, que acabou de ser recriado.
+   * a decisão das aprovações (E7) e os princípios do art. 4º (F2).
    */
   aoCarregarRegistros(secao: PeSecaoTrilha, registros: PeRegistro[]): void {
     const decisao = registros[0]?.Dados?.['decisao'];
     this.decisoes = { ...this.decisoes, [secao.Chave]: typeof decisao === 'string' ? decisao : null };
     if (secao.Chave === SECAO_PRINCIPIOS) this.principiosDoArt4 = registros.filter(r => r.Dados?.['origem'] === ORIGEM_ART4).length;
-    if (this.focarSecaoAoCarregar === secao.Chave) {
-      this.focarSecaoAoCarregar = null;
-      this.focoPendente = `pe-secao-${secao.Chave}-titulo`;
-    }
   }
 
   /** O envio ou a publicação devolveu o PDTIC: ele entra no estado da trilha (a situação vem de novo). */
@@ -973,7 +907,7 @@ export class PePassoOrgaoComponent implements OnInit, AfterViewChecked {
     this.router.navigate([BASE_PE]);
   }
 
-  /** "Não se aplica", comentário ou registro: busca a situação de novo. */
+  /** "Não se aplica" ou registro: busca a situação de novo. */
   aoMudarSituacao(): void {
     this.esperandoSituacao = true;
     this.estadoService.atualizarStatus(true);
@@ -1004,38 +938,6 @@ export class PePassoOrgaoComponent implements OnInit, AfterViewChecked {
 
   textoSaida(): string {
     return 'Há mudanças não salvas neste passo. Se sair, elas se perdem.';
-  }
-
-  // ── Cronograma sugerido pelos fluxos (E6) ─────────────────────────────────
-
-  /** A seção do cronograma do plano de trabalho ganha a sugestão pelos fluxos enquanto está vazia. */
-  ehCronograma(secao: PeSecaoTrilha): boolean {
-    return secao.Chave === SECAO_CRONOGRAMA;
-  }
-
-  recargaDe(secao: PeSecaoTrilha): number {
-    return this.recargas.get(secao.Chave) ?? 0;
-  }
-
-  /** A seção vem de novo (os registros foram criados por fora). */
-  recarregarSecao(secao: PeSecaoTrilha): void {
-    this.recargas.set(secao.Chave, this.recargaDe(secao) + 1);
-  }
-
-  /**
-   * O servidor criou as linhas: a seção vem de novo, a situação do passo também,
-   * e o foco vai para o título da seção quando ela terminar de carregar (o título é
-   * recriado na recarga: o foco dado antes cairia no corpo da página). O aviso é
-   * só o do toast, que já fica numa região lida pelo leitor de tela.
-   */
-  aoSugerirCronograma(secao: PeSecaoTrilha, quantas: number): void {
-    const texto = quantas === 1
-      ? 'O cronograma ganhou 1 atividade sugerida pelos fluxos. Complete o início e o término.'
-      : `O cronograma ganhou ${quantas} atividades sugeridas pelos fluxos. Complete o início e o término de cada uma.`;
-    this.notificacoes.success(texto);
-    this.focarSecaoAoCarregar = secao.Chave;
-    this.recarregarSecao(secao);
-    this.aoMudarSecao(secao);
   }
 
   // ── PDTIC ─────────────────────────────────────────────────────────────────
@@ -1100,7 +1002,6 @@ export class PePassoOrgaoComponent implements OnInit, AfterViewChecked {
       this.documentoSujo = false;
       this.fluxosSujos = false;
       this.esperandoSituacao = false;
-      this.focarSecaoAoCarregar = null;
       this.status = null;
       this.decisoes = {};
       this.principiosDoArt4 = 0;
@@ -1116,8 +1017,6 @@ export class PePassoOrgaoComponent implements OnInit, AfterViewChecked {
     this.atualizarFonte();
     this.lerSituacao();
     this.passoAcoes = this.acharPassoAcoes();
-    const comFluxos = estado.passos.find(p => passoTemFluxos(p.doOrgao));
-    this.passoFluxos = comFluxos ? { numero: comFluxos.numero, rota: comFluxos.rota } : null;
 
     // Entrada direta pelo endereço: a aba nasceu com o título genérico
     this.corrigirTitulo();

@@ -7,6 +7,7 @@ import {
   PeFormatoPlanilha,
   PeItemCatalogo,
   PeOrdemForm,
+  PePassoSituacao,
   PeRegistro,
   PeRegistroForm,
   PeRegistrosDaSecao
@@ -48,6 +49,13 @@ export interface PeFonteRegistros {
   catalogo(catalogo: string): Observable<PeItemCatalogo[]>;
   /** O catálogo existe para este dono (`pgia_sistema` só no PDTIC, que diz de qual órgão). */
   aceitaCatalogo(catalogo: string): boolean;
+  /**
+   * 2026-12-03 (campo a campo), só no PDTIC: marca (`marcar`) ou desfaz o "não se
+   * aplica" da seção (`campo` nulo) ou de um campo dela (PUT e DELETE
+   * pdtic/{id}/secoes/{secao}[/campos/{campo}]/nao-se-aplica, corpo vazio). Devolve a
+   * situação do passo da seção. Nas outras fontes não existe.
+   */
+  naoSeAplica?(secao: string, campo: string | null, marcar: boolean): Observable<PePassoSituacao>;
 }
 
 /**
@@ -112,7 +120,11 @@ export class PeRegistrosService {
         observe: 'response'
       }),
       catalogo: catalogo => this.catalogo(catalogo, dono.tipo === 'pdtic' ? dono.id : null),
-      aceitaCatalogo: catalogo => CATALOGOS_DISPONIVEIS.has(catalogo) && (catalogo !== CATALOGO_PGIA || dono.tipo === 'pdtic')
+      aceitaCatalogo: catalogo => CATALOGOS_DISPONIVEIS.has(catalogo) && (catalogo !== CATALOGO_PGIA || dono.tipo === 'pdtic'),
+      naoSeAplica: dono.tipo !== 'pdtic' ? undefined : (secao, campo, marcar) => {
+        const url = `${base}/secoes/${encodeURIComponent(secao)}${campo ? `/campos/${encodeURIComponent(campo)}` : ''}/nao-se-aplica`;
+        return marcar ? this.http.put<PePassoSituacao>(url, null) : this.http.delete<PePassoSituacao>(url);
+      }
     };
   }
 

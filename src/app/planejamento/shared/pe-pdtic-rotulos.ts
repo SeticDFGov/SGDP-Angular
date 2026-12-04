@@ -79,12 +79,12 @@ export function pdticAntesDaPublicacao(situacao: string | null | undefined): boo
   return situacao === 'em_elaboracao' || situacao === 'em_aprovacao' || situacao === 'devolvido' || situacao === 'aprovado';
 }
 
-/** "1 comentário" ou "3 comentários". */
+/** "1 aviso" ou "3 avisos". */
 export function plural(n: number, singular: string, varios: string): string {
   return `${n} ${n === 1 ? singular : varios}`;
 }
 
-/** F3: `opcional` é o passo opcional ainda sem conteúdo (não é cobrança; selo neutro). */
+/** F3: `opcional` é o passo opcional ainda sem conteúdo (não é exigido; selo neutro). */
 export type EstadoPassoPdtic = 'feito' | 'pendente' | 'atencao' | 'nao_se_aplica' | 'aguardando' | 'atrasado' | 'externo' | 'opcional';
 
 /** B: a marca da equipe no passo: validado, validado com mudança depois, ou nenhuma. */
@@ -109,7 +109,7 @@ export interface StatusDoPassoPdtic {
  * `continuo` (tipo que ganha tela nas próximas entregas) fica sem situação.
  * Os avisos do guia não mudam a situação: entram no texto. O `motivo` (E7) é o
  * porquê de aguardando, atrasado e externo, sempre mostrado em texto ao lado do selo.
- * F3: `opcional` (o passo opcional sem conteúdo, sem cobrança), se o passo é
+ * F3: `opcional` (o passo opcional sem conteúdo, que não é exigido), se o passo é
  * obrigatório e a marca da validação.
  */
 export function statusDoPassoPdtic(s: PeSituacaoPassoPdtic): StatusDoPassoPdtic | null {
@@ -122,12 +122,8 @@ export function statusDoPassoPdtic(s: PeSituacaoPassoPdtic): StatusDoPassoPdtic 
   switch (s.Situacao) {
     case 'feito': return { estado: 'feito', texto: `Feito${avisos}`, motivo, ...extra };
     case 'pendente': return { estado: 'pendente', texto: `Pendente${avisos}`, motivo, ...extra };
-    case 'atencao': return {
-      estado: 'atencao',
-      texto: s.ComentariosAbertos > 0 ? plural(s.ComentariosAbertos, 'comentário aberto', 'comentários abertos') : `Pede atenção${avisos}`,
-      motivo,
-      ...extra
-    };
+    // Desde 2026-12-03, só a devolução do CGTIC (no passo da deliberação): não há mais atenção por comentário
+    case 'atencao': return { estado: 'atencao', texto: `Pede atenção${avisos}`, motivo, ...extra };
     // Marcado pelo órgão: a justificativa aparece no bloco do passo. Calculado pelo servidor (sem a marcação),
     // o porquê vem no motivo (F1)
     case 'nao_se_aplica': return { estado: 'nao_se_aplica', texto: 'Não se aplica', motivo: s.NaoSeAplica ? null : motivo, ...extra };
@@ -139,7 +135,7 @@ export function statusDoPassoPdtic(s: PeSituacaoPassoPdtic): StatusDoPassoPdtic 
       motivo: motivo && motivo.toLowerCase().replace(/\.$/, '') !== MOTIVO_EXTERNO ? motivo : null,
       ...extra
     };
-    // F3: o passo opcional sem conteúdo não cobra (selo neutro, sem motivo)
+    // F3: o passo opcional sem conteúdo não é exigido (selo neutro, sem motivo)
     case 'opcional': return { estado: 'opcional', texto: `Opcional${avisos}`, motivo: null, ...extra };
     default: return null;
   }
@@ -394,7 +390,7 @@ export const TIPOS_PASSO_COM_SECOES: ReadonlySet<string> = new Set(['dados', 'co
 
 /**
  * Passos de dados que também mostram os fluxos do órgão (E6): o da metodologia
- * ("Descreva a metodologia e ajuste o fluxo", 1.3 no Avançado), pela chave no modelo.
+ * ("Planejar a elaboração", 1.2), pela chave no modelo.
  */
 const PASSOS_DE_DADOS_COM_FLUXOS: ReadonlySet<string> = new Set(['preparacao.metodologia']);
 
@@ -403,11 +399,8 @@ export function passoTemFluxos(passo: Pick<PePassoTrilha, 'Tipo' | 'Chave'> | nu
   return !!passo && (passo.Tipo === 'fluxo' || PASSOS_DE_DADOS_COM_FLUXOS.has(passo.Chave));
 }
 
-/** Seção do cronograma do plano de trabalho (1.3 no Avançado): com ela vazia, o passo sugere as linhas pelos fluxos. */
-export const SECAO_CRONOGRAMA = 'cronograma_elaboracao';
-
 /**
- * Seção dos princípios e diretrizes (1.5 no Avançado). O PDTIC aberto no sistema já
+ * Seção dos princípios e diretrizes (1.4). O PDTIC aberto no sistema já
  * nasce com os princípios do art. 4º nela, como itens comuns do órgão (PD01 a PD11,
  * de origem `art4`, marcados como critério de priorização), e o passo nasce feito
  * (F2). Os PDTICs abertos antes disso e o registrado fora do sistema não os têm.
@@ -447,8 +440,6 @@ const ITEM_DA_SECAO_PDTIC: Record<string, string> = {
   estrategias: 'estratégia',
   instrumentos_ausentes: 'instrumento',
   principios_diretrizes: 'princípio ou diretriz',
-  partes_interessadas: 'parte interessada',
-  cronograma_elaboracao: 'atividade',
   objetivos_tic: 'objetivo',
   ativos: 'solução ou ativo',
   swot_forcas: 'força',

@@ -363,7 +363,7 @@ export class PePessoasComponent implements OnInit, AfterViewChecked {
     if (err?.status === 403) return;
     const codigo = err?.error?.Code;
     if (err?.status === 409 || codigo === ErrosPlanejamento.AutoRebaixamento) {
-      this.notificacoes.warning('Você não pode tirar nem trocar o seu próprio papel de administrador do módulo, para o módulo não ficar sem administrador. Peça a outro administrador.');
+      this.notificacoes.warning('O administrador do módulo não tira nem troca o próprio papel, para o módulo não ficar sem administrador. Outro administrador faz a troca.');
       this.buscar(this.page);
       return;
     }

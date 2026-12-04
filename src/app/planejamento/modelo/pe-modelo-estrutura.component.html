@@ -1,7 +1,7 @@
 <div citaPlanejamento class="tela-pgia max-w-6xl mx-auto space-y-5">
 
   <!-- Esperando o meu-papel: nenhuma consulta antes dele -->
-  <p *ngIf="pode === null" role="status" class="text-sm text-gray-600">Conferindo o seu papel no módulo...</p>
+  <p *ngIf="pode === null" role="status" class="text-sm text-gray-600">Conferindo o papel no módulo...</p>
 
   <div *ngIf="pode === false && !erroPapel" class="bg-white rounded-lg shadow p-6">
     <h2 class="text-base font-semibold text-gray-900 mb-1">Etapas, passos, seções e campos</h2>
@@ -10,7 +10,7 @@
   </div>
 
   <div *ngIf="erroPapel" role="alert" class="bg-red-50 border border-red-200 text-red-900 rounded-lg p-5 text-sm leading-relaxed">
-    <p class="font-semibold">Não foi possível conferir o seu papel na Governança Estratégica.</p>
+    <p class="font-semibold">Não foi possível conferir o papel na Governança Estratégica.</p>
     <p class="mt-1">Sem ele, o modelo não abre.</p>
     <button type="button" (click)="tentarDeNovo()"
             class="mt-3 inline-flex items-center gap-1.5 px-4 py-2 rounded-md border border-red-300 bg-white text-sm font-semibold text-red-700 hover:bg-red-50">
@@ -79,7 +79,7 @@
       <div class="px-6 pt-4 pb-3">
         <h2 class="text-base font-semibold text-gray-900">Passo a passo do órgão</h2>
         <p *ngIf="niveis.length === 0" class="text-sm text-amber-700 mt-1">Não há nenhum nível. Crie os níveis antes, no passo
-          "Defina os níveis de maturidade".</p>
+          "Definir os níveis de maturidade".</p>
       </div>
       <div id="pe-estrutura-tabela" class="relative overflow-x-auto border-t border-gray-200" tabindex="0" role="region" aria-label="Tabela: etapas, passos, seções e campos do passo a passo do órgão">
         <table class="w-full text-sm">
@@ -663,7 +663,7 @@
                                   prefixoId="pe-ed-opcao" (mudou)="opcoesMudaram($event)"></app-pe-opcoes-editor>
             <ng-template #opcoesDepois>
               <p class="text-xs text-gray-600 rounded-lg bg-gray-50 border border-gray-200 px-3 py-2">Depois de criar o campo, esta janela
-                abre de novo para você incluir as opções.</p>
+                abre de novo para incluir as opções.</p>
             </ng-template>
           </div>
           <p *ngIf="e.novo" class="text-xs text-gray-600 rounded-lg bg-gray-50 border border-gray-200 px-3 py-2">

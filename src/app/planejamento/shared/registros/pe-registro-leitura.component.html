@@ -6,6 +6,9 @@
   <div *ngFor="let campo of secao.Campos; trackBy: porChave" class="py-2 grid grid-cols-1 md:grid-cols-3 gap-1 md:gap-4">
     <dt class="text-sm font-semibold text-gray-700">{{ campo.Rotulo }}</dt>
     <dd class="md:col-span-2 text-sm text-gray-900 break-words">
+      <!-- Campo a campo: a marca no lugar do valor -->
+      <span *ngIf="camposNsa.has(campo.Chave); else comValor" class="text-gray-600 italic">Não se aplica</span>
+      <ng-template #comValor>
       <!-- Ligações: código e resumo de cada destino -->
       <ng-container *ngIf="ligacao(campo); else naoLigacao">
         <span *ngIf="vinculos(campo).length === 0">-</span>
@@ -29,6 +32,7 @@
           </ng-container>
           <ng-template #valorSimples><span class="whitespace-pre-line">{{ texto(campo) }}</span></ng-template>
         </ng-template>
+      </ng-template>
       </ng-template>
     </dd>
   </div>

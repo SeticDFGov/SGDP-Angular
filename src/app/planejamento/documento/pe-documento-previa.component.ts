@@ -41,7 +41,7 @@ const SECAO_DOS_BLOCOS: Readonly<Record<string, string>> = {
 };
 
 /**
- * Prévia do documento do PDTIC (passo "Monte o documento e confira a prévia" do
+ * Prévia do documento do PDTIC (passo "Conferir a prévia do documento" do
  * órgão, dentro da tela do passo, carregada sob demanda): o documento resolvido
  * pelo servidor, com cara de A4 (capa com a identificação do GDF e o logotipo do
  * órgão, sumário navegável, capítulos numerados, páginas deitadas para as

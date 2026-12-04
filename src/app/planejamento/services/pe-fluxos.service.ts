@@ -6,7 +6,7 @@ import { SERVICE_API_URL } from '../../../api/consts';
 import { semCarregamento } from '../../core/carregamento/sem-carregamento';
 import {
   PeFluxoDefinicao, PeFluxoDesenhoForm, PeFluxoDoOrgao, PeFluxoForm, PeFluxoGeometria, PeFluxoGeometriaForm, PeFluxoModelo,
-  PeFluxoResumo, PeFluxoValidacao, PePdtic, PeRegistro, PeRegistrosDaSecao
+  PeFluxoResumo, PeFluxoValidacao, PePdtic, PeRegistrosDaSecao
 } from '../../../api/planejamento/interface';
 import {
   DicionarioFluxo, SECAO_DICIONARIO_NOMES, dicionarioDoRegistro, dicionarioPadrao, normalizarDefinicao
@@ -106,7 +106,7 @@ function modelosEmOrdem(lista: PeFluxoModelo[] | null): PeFluxoModelo[] {
  * Fluxos de trabalho (E6), api/planejamento: os modelos do guia (todos os papéis
  * leem; o administrador do módulo e o admin do SGDP editam), a cópia do órgão
  * (quem vê o órgão lê; a equipe do órgão edita, em elaboração ou devolvido), os
- * desenhos em SVG e a sugestão do cronograma do plano de trabalho pelos fluxos.
+ * desenhos em SVG.
  * O token vai pelo interceptor; o 403 tira a pessoa do módulo.
  */
 @Injectable({ providedIn: 'root' })
@@ -210,7 +210,7 @@ export class PeFluxosService {
   }
 
   /**
-   * O dicionário de nomes do órgão (a seção `nomes` do PDTIC), para mostrar os
+   * O dicionário das nomenclaturas do órgão (a seção `nomes` do PDTIC), para mostrar os
    * nomes das raias como o desenho mostra. Sem ele, os nomes padrão do guia.
    */
   dicionarioDoPdtic(pdticId: number): Observable<DicionarioFluxo> {
@@ -218,15 +218,6 @@ export class PeFluxosService {
       map(dados => dicionarioDoRegistro(dados)),
       catchError(() => of(dicionarioPadrao()))
     );
-  }
-
-  /**
-   * Cria, na seção do cronograma do plano de trabalho, uma linha por tarefa dos
-   * fluxos de preparação, diagnóstico e planejamento (só com a seção vazia; senão
-   * 409). Devolve os registros criados.
-   */
-  sugerirCronograma(pdticId: number): Observable<PeRegistro[] | null> {
-    return this.http.post<PeRegistro[] | null>(`${this.apiUrl}/pdtic/${pdticId}/cronograma/sugerir`, {});
   }
 
   // ── Fontes do editor ───────────────────────────────────────────────────────

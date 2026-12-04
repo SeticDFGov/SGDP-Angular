@@ -1,7 +1,7 @@
 <div citaPlanejamento class="tela-pgia max-w-5xl mx-auto space-y-5">
 
   <!-- Esperando o meu-papel: nenhuma consulta antes dele -->
-  <p *ngIf="pode === null" role="status" class="text-sm text-gray-600">Conferindo o seu papel no módulo...</p>
+  <p *ngIf="pode === null" role="status" class="text-sm text-gray-600">Conferindo o papel no módulo...</p>
 
   <div *ngIf="pode === false && !erroPapel" class="bg-white rounded-lg shadow p-6">
     <h2 class="text-base font-semibold text-gray-900 mb-1">Níveis de maturidade</h2>
@@ -9,7 +9,7 @@
   </div>
 
   <div *ngIf="erroPapel" role="alert" class="bg-red-50 border border-red-200 text-red-900 rounded-lg p-5 text-sm leading-relaxed">
-    <p class="font-semibold">Não foi possível conferir o seu papel na Governança Estratégica.</p>
+    <p class="font-semibold">Não foi possível conferir o papel na Governança Estratégica.</p>
     <p class="mt-1">Sem ele, os níveis não abrem.</p>
     <button type="button" (click)="tentarDeNovo()"
             class="mt-3 inline-flex items-center gap-1.5 px-4 py-2 rounded-md border border-red-300 bg-white text-sm font-semibold text-red-700 hover:bg-red-50">
@@ -26,11 +26,11 @@
           <h2 class="text-base font-semibold text-gray-900 mb-1">Níveis de maturidade</h2>
           <!-- F3: o texto segue o modo dos níveis -->
           <p *ngIf="!modoLivre" class="text-sm text-gray-700 leading-relaxed">O nível mais simples faz um passo a passo curto, com menos
-            campos; o mais completo faz o passo a passo inteiro do Guia de PDTIC. O que cada nível pede fica em "Monte a estrutura do
-            PDTIC"; o nível de cada órgão, em "Acompanhe o nível de cada órgão".</p>
-          <p *ngIf="modoLivre" class="text-sm text-gray-700 leading-relaxed">Todo órgão começa pelo primeiro nível ativo, o mínimo do
-            decreto. Os passos dos outros níveis aparecem como opcionais, cada passo pode ser detalhado na forma de um nível mais alto e o
-            nível alcançado é calculado pelo que o PDTIC tem. O que cada nível pede fica em "Monte a estrutura do PDTIC".</p>
+            campos; o mais completo, o passo a passo inteiro do Guia de PDTIC. O que cada nível pede fica em "Montar a estrutura do
+            PDTIC"; o nível de cada órgão, em "Acompanhar o nível de cada órgão".</p>
+          <p *ngIf="modoLivre" class="text-sm text-gray-700 leading-relaxed">O primeiro nível ativo, o mínimo do decreto, é obrigatório
+            para todo órgão; os outros passos e campos aparecem como opcionais, e o nível alcançado é calculado pelo que o PDTIC tem. O que
+            cada nível pede fica em "Montar a estrutura do PDTIC".</p>
           <p class="text-xs text-gray-500 italic mt-2">Ordene do mais simples ao mais completo: o passo novo nasce ligado no
             último nível da lista. Os nove conteúdos mínimos (art. 12, § 2º) valem em todos os níveis.</p>
         </div>
@@ -66,8 +66,8 @@
               [ngClass]="salvandoModo || modoEscolhido === modo ? 'opacity-50' : ''">
         <span class="material-icons text-base" aria-hidden="true">save</span> {{ salvandoModo ? 'Salvando...' : 'Salvar' }}
       </button>
-      <p class="text-xs text-gray-500 italic mt-2">Trocar o modo não apaga nada: o nível de cada órgão e as formas escolhidas ficam
-        guardados e voltam a valer com o modo.</p>
+      <p class="text-xs text-gray-500 italic mt-2">Trocar o modo não apaga nada: o nível de cada órgão fica guardado e volta a valer
+        com o modo.</p>
       <p *ngIf="erroModo" id="pe-niveis-modo-erro" tabindex="-1"
          class="mt-3 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">{{ erroModo }}</p>
     </section>

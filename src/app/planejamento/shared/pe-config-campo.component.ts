@@ -130,7 +130,7 @@ export class PeConfigCampoComponent {
 
   get avisoCalculo(): string | null {
     const n = (this.config.campos ?? []).length;
-    if (this.pedeDois && n !== 2) return 'Marque dois campos: a ordem em que você marca é a ordem do cálculo.';
+    if (this.pedeDois && n !== 2) return 'Marque dois campos: a ordem da marcação é a ordem do cálculo.';
     if (!this.pedeDois && n < 2) return 'Marque ao menos dois campos.';
     return null;
   }

@@ -8,7 +8,7 @@
   </div>
 
   <div *ngIf="erroPapel" role="alert" class="bg-red-50 border border-red-200 text-red-900 rounded-lg p-5 text-sm leading-relaxed">
-    <p class="font-semibold">Não foi possível conferir o seu papel na Governança Estratégica.</p>
+    <p class="font-semibold">Não foi possível conferir o papel na Governança Estratégica.</p>
     <button type="button" (click)="tentarPapelDeNovo()"
             class="mt-3 inline-flex items-center gap-1.5 px-4 py-2 rounded-md border border-red-300 bg-white text-sm font-semibold text-red-700 hover:bg-red-50">
       <span class="material-icons text-base" aria-hidden="true">refresh</span> Tentar de novo
@@ -18,8 +18,8 @@
   <!-- Papel de órgão num órgão que não é o dele -->
   <div *ngIf="orgaoId !== null && podeVer === false && !erroPapel" class="flex items-start gap-3 bg-amber-50 border border-amber-200 text-amber-900 rounded-lg p-5 text-sm leading-relaxed">
     <span class="material-icons text-amber-600" aria-hidden="true">lock</span>
-    <p>Você vê só a página do seu órgão.
-      <ng-container *ngIf="paginaDoMeuOrgao as pagina"><a [routerLink]="pagina" class="font-semibold underline">Abrir a página do seu órgão</a>.</ng-container>
+    <p>O papel de órgão vê só a página do próprio órgão.
+      <ng-container *ngIf="paginaDoMeuOrgao as pagina"><a [routerLink]="pagina" class="font-semibold underline">Abrir a página do órgão</a>.</ng-container>
     </p>
   </div>
 
@@ -43,7 +43,7 @@
       <div class="bg-white rounded-lg shadow p-6">
         <p class="text-xs font-semibold uppercase tracking-wide text-purple-700">Página do órgão</p>
         <h2 id="pe-org-titulo" tabindex="-1" class="text-xl font-bold text-gray-900 mt-0.5 break-words">{{ r.Orgao.Sigla }} · {{ r.Orgao.Nome }}</h2>
-        <p *ngIf="ehPapelDeOrgao" class="text-xs text-gray-500 italic mt-1">A página do seu órgão, só para ler: o que a SGDI e o CGTIC veem.</p>
+        <p *ngIf="ehPapelDeOrgao" class="text-xs text-gray-500 italic mt-1">A página do órgão, só para ler: o que a SGDI e o CGTIC veem.</p>
 
         <dl class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-4 text-sm">
           <div>
@@ -291,25 +291,15 @@
         </ul>
       </section>
 
-      <!-- Comentários abertos -->
-      <section class="bg-white rounded-lg shadow p-6" aria-labelledby="pe-org-comentarios">
-        <h3 id="pe-org-comentarios" class="text-base font-semibold text-gray-900">Comentários abertos</h3>
-        <p class="text-xs text-gray-600 mt-0.5">Os comentários da SGDI nos passos que a equipe do PDTIC ainda não resolveu.</p>
-        <p *ngIf="r.ComentariosAbertos.length === 0" class="text-sm text-gray-700 mt-2">Nenhum comentário aberto.</p>
-        <ul *ngIf="r.ComentariosAbertos.length > 0" class="mt-3 space-y-2">
-          <li *ngFor="let c of r.ComentariosAbertos; trackBy: porId" class="rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm">
-            <div class="flex flex-col md:flex-row md:justify-between gap-2">
-              <div class="min-w-0">
-                <p class="font-semibold text-gray-900">Passo {{ c.PassoNumero || '-' }}</p>
-                <p class="text-gray-800 mt-1 whitespace-pre-line break-words">{{ c.Texto }}</p>
-                <p class="text-xs text-gray-600 mt-1">{{ c.AutorNome || 'SGDI' }} · {{ quando(c.CriadoEm) }}</p>
-              </div>
-              <button type="button" (click)="abrirPassoDoComentario(c)"
-                      class="inline-flex items-center gap-1 px-3 py-1.5 rounded-md border border-gray-300 bg-white text-sm text-gray-700 hover:bg-gray-50 whitespace-nowrap self-start"
-                      [attr.aria-label]="c.PassoNumero ? 'Abrir o passo ' + c.PassoNumero + ' do comentário' : 'Abrir o passo do comentário'">
-                Abrir o passo <span class="material-icons text-base" aria-hidden="true">arrow_forward</span>
-              </button>
-            </div>
+      <!-- Campo a campo (2026-12-03): as seções e os campos que o órgão marcou como "não se aplica" -->
+      <section class="bg-white rounded-lg shadow p-6" aria-labelledby="pe-org-nsa-itens">
+        <h3 id="pe-org-nsa-itens" class="text-base font-semibold text-gray-900">Seções e campos marcados como "não se aplica"</h3>
+        <p *ngIf="r.NaoSeAplicaItens?.length === 0 || !r.NaoSeAplicaItens" class="text-sm text-gray-700 mt-1">Nenhuma seção nem campo marcado.</p>
+        <ul *ngIf="r.NaoSeAplicaItens?.length" class="mt-3 space-y-2">
+          <li *ngFor="let n of r.NaoSeAplicaItens" class="rounded-md border border-gray-200 px-4 py-3 text-sm">
+            <p class="font-semibold text-gray-900">{{ n.CampoChave ? (n.CampoRotulo || n.CampoChave) : 'Seção inteira' }}</p>
+            <p class="text-gray-700 mt-0.5">{{ n.SecaoTitulo || n.SecaoChave }}<ng-container *ngIf="n.PassoNumero"> · passo {{ n.PassoNumero }}<ng-container *ngIf="n.PassoTitulo"> {{ n.PassoTitulo }}</ng-container></ng-container></p>
+            <p class="text-xs text-gray-500 mt-1">Marcado em {{ quando(n.MarcadoEm) }}<ng-container *ngIf="nomeDeQuem(n.MarcadoPorNome, n.MarcadoPor) as quem"> por {{ quem }}</ng-container></p>
           </li>
         </ul>
       </section>

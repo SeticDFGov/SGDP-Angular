@@ -202,16 +202,15 @@ export class PeNiveisComponent implements OnInit, AfterViewChecked {
     const pergunta = modo === 'livre'
       ? {
         titulo: 'Passar para o modo livre?',
-        texto: `Todo órgão passa a começar pelo mínimo do decreto (o nível ${base}), os outros passos do Guia aparecem como opcionais `
-          + 'e o nível de cada órgão passa a ser calculado pelo que o PDTIC tem. O nível escolhido para cada órgão fica guardado e volta '
+        texto: `O mínimo do decreto (o nível ${base}) passa a ser o obrigatório de todo órgão, os outros passos e campos aparecem como `
+          + 'opcionais e o nível de cada órgão passa a ser calculado pelo que o PDTIC tem. O nível escolhido para cada órgão fica guardado e volta '
           + 'a valer se o modo voltar a ser o definido. Nada do que os órgãos preencheram se perde.',
         sim: 'Passar para o modo livre'
       }
       : {
         titulo: 'Passar para o modo definido?',
-        texto: 'Cada órgão volta ao nível que você escolheu para ele (ou ao padrão), e a forma de cada passo passa a seguir esse nível. '
-          + 'As formas que os órgãos escolheram ficam guardadas e voltam a valer se o modo voltar a ser o livre. Nada do que os órgãos '
-          + 'preencheram se perde.',
+        texto: 'Cada órgão volta ao nível escolhido para ele (ou ao padrão), e os passos e os campos passam a seguir esse nível. Nada '
+          + 'do que os órgãos preencheram se perde.',
         sim: 'Passar para o modo definido'
       };
     this.confirmacao.perguntar(pergunta).then(sim => {
@@ -349,7 +348,7 @@ export class PeNiveisComponent implements OnInit, AfterViewChecked {
         this.edicao = null;
         this.notificacoes.success(e.nivel
           ? `Nível "${nome}" atualizado.`
-          : `Nível "${nome}" criado. Defina o que ele pede no passo "Monte a estrutura do PDTIC".`);
+          : `Nível "${nome}" criado. Defina o que ele pede no passo "Montar a estrutura do PDTIC".`);
         this.carregar();
       },
       error: erro => {
@@ -380,7 +379,7 @@ export class PeNiveisComponent implements OnInit, AfterViewChecked {
     }
     const orgaos = this.orgaosNoNivel(nivel).total;
     const aviso = orgaos > 0
-      ? ` ${orgaos === 1 ? 'O órgão que está nele continua' : `Os ${orgaos} órgãos que estão nele continuam`} nele até você trocar o nível.`
+      ? ` ${orgaos === 1 ? 'O órgão que está nele continua' : `Os ${orgaos} órgãos que estão nele continuam`} nele até a troca do nível.`
       : '';
     // F3: no modo livre, o nível sai do cálculo do nível alcançado (e, se é o base, o próximo ativo passa a ser o base)
     const ehBase = nivel.Id === this.idPadrao;

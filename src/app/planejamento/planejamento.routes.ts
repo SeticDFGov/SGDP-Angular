@@ -63,13 +63,13 @@ const confirmarSaida: CanDeactivateFn<ComMudancasPendentes> = (tela, _rota, _est
  *   (administrador do módulo e admin do SGDP).
  * - `pdtic/:passo`: os passos do órgão pela chave no modelo (uma rota com
  *   parâmetro): as seções do PDTIC com os componentes genéricos de registros, o
- *   "não se aplica", os avisos e os comentários (E4); no passo do documento, a
- *   prévia editável, o PDF e as versões (E5); no passo da metodologia (ou num
- *   passo do tipo fluxo), o editor dos fluxos, e no do plano de trabalho, a
- *   sugestão do cronograma pelos fluxos (E6).
- * - `consolidado` e `comentarios`: as planilhas consolidadas de todos os órgãos e
- *   a lista dos PDTICs para abrir a trilha de um órgão e comentar (E4; papéis
- *   globais e admin do SGDP).
+ *   "não se aplica" (do passo, da seção e do campo) e os avisos (E4); no passo do
+ *   documento, a prévia editável, o PDF e as versões (E5); no passo da metodologia
+ *   (ou num passo do tipo fluxo), o editor dos fluxos (E6).
+ * - `consolidado` e `pdtics`: as planilhas consolidadas de todos os órgãos e a
+ *   lista dos PDTICs para abrir o passo a passo de um órgão (E4; papéis globais e
+ *   admin do SGDP). O endereço antigo da lista (`comentarios`, quando ela servia
+ *   aos comentários, que saíram em 2026-12-03) leva a ela.
  * - `referenciais/principios`, `referenciais/diretrizes` (mesma tela, pela
  *   `data.referencial`) e `referenciais/petic`: os referenciais do DF (E3), para
  *   editar (administrador do módulo e admin do SGDP) ou ler (os demais papéis).
@@ -150,11 +150,12 @@ export const planejamento_routes: Routes = [
         data: { prerender: false }
       },
       {
-        path: 'comentarios',
+        path: 'pdtics',
         loadComponent: () => import('./pdtic/pe-pdtics-orgaos.component').then(m => m.PePdticsOrgaosComponent),
         title: 'PDTICs dos órgãos',
         data: { prerender: false }
       },
+      { path: 'comentarios', redirectTo: 'pdtics', pathMatch: 'full' },
       // E3: referenciais do DF (catálogo do DF e PETIC-DF), com os componentes genéricos de registros
       {
         path: 'referenciais/principios',

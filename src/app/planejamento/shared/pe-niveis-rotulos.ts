@@ -1,7 +1,7 @@
 /**
  * F3 · Níveis no modo livre (funções puras): o modo dos níveis, a situação sem
- * ajuste de um item no modo livre (a tela dos ajustes do órgão), as formas de um
- * passo (o quadro "Forma deste passo") e o nível alcançado em palavras. Sem
+ * ajuste de um item no modo livre (a tela dos ajustes do órgão) e o nível
+ * alcançado em palavras. Sem
  * Angular e sem classe nova do Tailwind.
  *
  * No modo livre, o nível base é o nível padrão (o primeiro ativo, pela ordem; o
@@ -9,9 +9,7 @@
  * aparecem como opcionais e o nível sai do que o PDTIC tem. No modo definido (e
  * sem o campo, na resposta anterior da API), vale o nível de cada órgão, como antes.
  */
-import {
-  PeModoNiveis, PeNivel, PeNivelAlcancado, PeOpcaoDetalhe, PeSituacao
-} from '../../../api/planejamento/interface';
+import { PeModoNiveis, PeNivel, PeNivelAlcancado, PeSituacao } from '../../../api/planejamento/interface';
 
 /** O modo de uma resposta que o traz (modelo, passo a passo, resumo); sem ele, o definido. */
 export function modoDosNiveis(fonte: { ModoNiveis?: PeModoNiveis | null } | null | undefined): PeModoNiveis {
@@ -56,64 +54,21 @@ export function situacaoLivreDoPasso(passo: ComNiveis, niveis: readonly PeNivel[
 }
 
 /**
- * C2: o nível da forma padrão de um passo no modo livre: o base, quando o passo está
- * ligado nele; senão o primeiro nível ativo em que está ligado. Null: o passo não
- * está ligado em nenhum nível ativo.
+ * Campo a campo (2026-12-03): a situação de uma seção ou de um campo no modo livre,
+ * sem ajuste do órgão (a regra do servidor). O passo mostra as seções e os campos de
+ * todos os níveis ativos em que está ligado: desligado quando o item está desligado em
+ * todos eles; obrigatório quando o é no nível mínimo do passo (o base, quando o passo
+ * está nele; senão o primeiro em que está); opcional no resto.
  */
-export function nivelDaFormaPadrao(passo: ComNiveis, niveis: readonly PeNivel[]): number | null {
-  const ligado = niveisAtivos(niveis).find(n => naSituacao(passo, n.Id) !== 'desligado');
-  return ligado?.Id ?? null;
-}
-
-// ── A forma de um passo (C3) ─────────────────────────────────────────────────
-
-/** Uma forma do passo como o quadro "Forma deste passo" mostra. */
-export interface OpcaoDaForma {
-  nivelId: number;
-  nome: string;
-  /** "o mínimo do decreto" na do nível base; "acrescenta 3 campos e 1 seção" nas outras. */
-  descricao: string;
-  /** A forma padrão do passo (a do nível base, ou a primeira quando o passo não está no base). */
-  padrao: boolean;
-}
-
-function contagem(n: number, singular: string, varios: string): string {
-  return `${n} ${n === 1 ? singular : varios}`;
-}
-
-/**
- * O que uma forma muda em relação à padrão, pela diferença das contagens:
- * "acrescenta 3 campos e 1 seção", "acrescenta 2 campos", "tem 1 campo a menos"
- * ou, sem diferença nas contagens, que muda a obrigatoriedade.
- */
-export function textoDiferencaDaForma(campos: number, secoes: number): string {
-  const partes: string[] = [];
-  if (campos > 0) partes.push(contagem(campos, 'campo', 'campos'));
-  if (secoes > 0) partes.push(contagem(secoes, 'seção', 'seções'));
-  if (partes.length) return `acrescenta ${partes.join(' e ')}`;
-  const menos: string[] = [];
-  if (campos < 0) menos.push(contagem(-campos, 'campo', 'campos'));
-  if (secoes < 0) menos.push(contagem(-secoes, 'seção', 'seções'));
-  if (menos.length) return `tem ${menos.join(' e ')} a menos`;
-  return 'os mesmos campos, com outra obrigatoriedade';
-}
-
-/**
- * As formas oferecidas (a ordem do servidor: do nível mais baixo para o mais alto),
- * com o texto de cada uma: a do nível base é "o mínimo do decreto"; a padrão que não
- * é a do base, "a forma padrão deste passo"; as outras, a diferença para a padrão.
- */
-export function opcoesDaForma(opcoes: readonly PeOpcaoDetalhe[] | null | undefined, nivelBaseId: number | null): OpcaoDaForma[] {
-  const lista = opcoes ?? [];
-  if (!lista.length) return [];
-  const padrao = lista.find(o => o.NivelId === nivelBaseId) ?? lista[0];
-  return lista.map(o => {
-    const ehPadrao = o.NivelId === padrao.NivelId;
-    const descricao = ehPadrao
-      ? (o.NivelId === nivelBaseId ? 'o mínimo do decreto' : 'a forma padrão deste passo')
-      : textoDiferencaDaForma(o.Campos - padrao.Campos, o.Secoes - padrao.Secoes);
-    return { nivelId: o.NivelId, nome: o.NivelNome, descricao, padrao: ehPadrao };
-  });
+export function situacaoLivreDoItem(passo: ComNiveis, item: ComNiveis, niveis: readonly PeNivel[]): PeSituacao {
+  const ativos = niveisAtivos(niveis);
+  const base = ativos[0];
+  if (!base) return 'desligado';
+  const ligadoEm = ativos.filter(n => naSituacao(passo, n.Id) !== 'desligado');
+  const lista = ligadoEm.length ? ligadoEm : [base];
+  const minimo = lista.some(n => n.Id === base.Id) ? base : lista[0];
+  if (lista.every(n => naSituacao(item, n.Id) === 'desligado')) return 'desligado';
+  return naSituacao(item, minimo.Id) === 'obrigatorio' ? 'obrigatorio' : 'opcional';
 }
 
 // ── O nível alcançado (C5 e C6) ──────────────────────────────────────────────
