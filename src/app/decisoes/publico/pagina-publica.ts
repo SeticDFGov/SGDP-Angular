@@ -209,9 +209,9 @@ export function dataBr(iso: string | null | undefined): string {
   return iso ? iso.slice(0, 10).split('-').reverse().join('/') : 's/d';
 }
 
-// ── CSV (mesmas colunas do índice antigo) ───────────────────────────────────
+// ── CSV (as colunas do índice antigo, menos o valor estimado, que a página não divulga) ──
 
-export const CABECALHO_CSV = ['Processo', 'Emissor', 'Órgão', 'Licitação', 'Modalidade', 'Objeto', 'Valor estimado', 'Relator/autor',
+export const CABECALHO_CSV = ['Processo', 'Emissor', 'Órgão', 'Licitação', 'Modalidade', 'Objeto', 'Relator/autor',
   'Tecnologias', 'Temas', 'Situação', 'Documento', 'Tipo', 'Data', 'Desfechos', 'Resumo', 'Arquivo'];
 
 /**
