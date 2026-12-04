@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { HttpClient, HttpContext, HttpHeaders, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpContext, HttpHeaders, HttpParams, HttpResponse } from '@angular/common/http';
 import { Params } from '@angular/router';
 import { Observable } from 'rxjs';
 import { SERVICE_API_URL } from '../../../api/consts';
@@ -12,7 +12,8 @@ import {
   CtrPainel,
   CtrProcesso,
   CtrProcessoFiltro,
-  CtrProcessoForm
+  CtrProcessoForm,
+  CtrRelatorioTempos
 } from '../../../api/contratacoes/interface';
 
 /**
@@ -140,6 +141,30 @@ export class CtrProcessoService {
     return this.http.get<CtrPainel>(`${this.apiUrl}/painel`, {
       headers: this.getHeaders(),
       params: new HttpParams().set('diasSemMovimento', String(diasSemMovimento))
+    });
+  }
+
+  /**
+   * Relatório de tempos de tramitação dentro da SGDI, com os filtros da lista (sem paginação:
+   * o servidor traz os de contrato assinado e, sem origem, deixa os históricos de fora).
+   */
+  getRelatorioTempos(filtro: CtrProcessoFiltro = {}): Observable<CtrRelatorioTempos> {
+    return this.http.get<CtrRelatorioTempos>(`${this.apiUrl}/painel/tempos`, {
+      headers: this.getHeaders(),
+      params: this.montarParams(filtro)
+    });
+  }
+
+  /**
+   * O mesmo relatório em arquivo (`pdf`, `planilha` ou `csv`), com a resposta inteira: o nome
+   * sai do `Content-Disposition`. O download é disparado no componente, em handler de clique.
+   */
+  baixarRelatorioTempos(formato: 'pdf' | 'planilha' | 'csv', filtro: CtrProcessoFiltro = {}): Observable<HttpResponse<Blob>> {
+    return this.http.get(`${this.apiUrl}/painel/tempos/${formato}`, {
+      headers: this.getHeaders(),
+      params: this.montarParams(filtro),
+      responseType: 'blob',
+      observe: 'response'
     });
   }
 }

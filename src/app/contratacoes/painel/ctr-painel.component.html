@@ -175,9 +175,14 @@
 
     <!-- Tempos médios entre as instâncias -->
     <div class="bg-white rounded-lg shadow p-6 mb-5">
-      <h2 class="text-base font-semibold text-blue-900 mb-1">Tempo médio entre as instâncias</h2>
-      <p class="text-sm text-gray-600 mb-4">Média dos processos que têm as duas datas preenchidas. Sem processos
-      suficientes, a média aparece como "-".</p>
+      <div class="flex items-start justify-between gap-4 flex-wrap mb-4">
+        <div>
+          <h2 class="text-base font-semibold text-blue-900 mb-1">Tempo médio entre as instâncias</h2>
+          <p class="text-sm text-gray-600">Média dos processos que têm as duas datas preenchidas. Sem processos
+          suficientes, a média aparece como "-". O relatório de tempos traz cada processo, com filtros, em PDF e planilha.</p>
+        </div>
+        <a routerLink="/analises/painel/tempos" class="text-sm text-blue-700 underline">Ver os tempos de tramitação</a>
+      </div>
 
       <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-sm">
         <div class="border border-gray-200 rounded-lg p-3">
@@ -197,7 +202,7 @@
           <p class="text-lg font-semibold text-gray-900">{{ media(painel.TemposMedios.RetornoGabParaOrgao) }}</p>
         </div>
         <div class="border border-gray-200 rounded-lg p-3 bg-blue-50/50">
-          <p class="text-xs text-gray-500">Chegada → análise concluída</p>
+          <p class="text-xs text-gray-500" title="Até o primeiro fato que encerrou a análise: retorno ao órgão, nota informativa, restituição, devolução dispensada ou assinatura">Chegada → saída da SGDI (análise encerrada)</p>
           <p class="text-lg font-semibold text-gray-900">{{ media(painel.TemposMedios.ChegadaParaConclusao) }}</p>
         </div>
         <div class="border border-gray-200 rounded-lg p-3 bg-blue-50/50">

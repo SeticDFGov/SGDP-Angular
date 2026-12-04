@@ -116,7 +116,14 @@ export const MODULOS: ModuloSgdp[] = [
           { rotulo: 'Novo processo', rota: '/analises/processos/novo' }
         ]
       },
-      { rotulo: 'Painel', rota: '/analises/painel', prefixos: ['/analises/painel'], icone: 'insights' },
+      {
+        rotulo: 'Painel', rota: '/analises/painel', prefixos: ['/analises/painel'], icone: 'insights',
+        // O relatório de tempos de tramitação (2026-12-03) é a segunda sub-aba
+        filhos: [
+          { rotulo: 'Indicadores', rota: '/analises/painel' },
+          { rotulo: 'Tempos de tramitação', rota: '/analises/painel/tempos' }
+        ]
+      },
       {
         rotulo: 'Manifestações ao TCDF', rota: '/analises/manifestacoes/lista', prefixos: ['/analises/manifestacoes'], icone: 'gavel',
         filhos: [

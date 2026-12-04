@@ -3,6 +3,7 @@ import { ResolveFn, Routes } from '@angular/router';
 import { CtrProcessosComponent } from './processos/ctr-processos.component';
 import { CtrProcessoEditarComponent } from './processos/ctr-processo-editar.component';
 import { CtrPainelComponent } from './painel/ctr-painel.component';
+import { CtrTemposComponent } from './painel/ctr-tempos.component';
 import { CtrManifestacoesComponent } from './manifestacoes/ctr-manifestacoes.component';
 import { CtrManifestacaoEditarComponent } from './manifestacoes/ctr-manifestacao-editar.component';
 import { CtrImportacaoComponent } from './importacao/ctr-importacao.component';
@@ -56,6 +57,9 @@ export const contratacoes_routes: Routes = [
   { path: 'processos/editar/:id', component: CtrProcessoEditarComponent, title: 'Processo', data: { prerender: false } },
 
   { path: 'painel', component: CtrPainelComponent, title: 'Painel' },
+  // Relatório de tempos de tramitação dentro da SGDI (2026-12-03), sub-aba do Painel; os filtros
+  // vão no endereço
+  { path: 'painel/tempos', component: CtrTemposComponent, title: 'Tempos de tramitação', data: { prerender: false } },
 
   ...secoes('manifestacoes', CtrManifestacoesComponent, {
     'lista': 'Manifestações registradas',

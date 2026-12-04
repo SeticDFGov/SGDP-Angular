@@ -585,7 +585,11 @@ export interface CtrTemposMedios {
   SubgdParaUgtic?: number | null;
   UgticParaRetornoGab?: number | null;
   RetornoGabParaOrgao?: number | null;
-  /** Chegada à SGDI até o retorno ao órgão (análise concluída). */
+  /**
+   * Chegada à SGDI até a saída dela: o primeiro fato que encerrou a análise (retorno ao
+   * órgão, nota informativa, restituição, devolução dispensada ou assinatura). Desde
+   * 2026-12-03 é a mesma conta do relatório de tempos (antes, só até o retorno ao órgão).
+   */
   ChegadaParaConclusao?: number | null;
   /** Chegada à SGDI até a assinatura do contrato (processo concluído). */
   ChegadaParaAssinatura?: number | null;
@@ -627,6 +631,82 @@ export interface CtrPainel {
   Gargalos: CtrProcesso[];
   /** Os registros históricos (ausente na resposta anterior a 2026-10-13). */
   Historicos?: CtrPainelHistoricos | null;
+}
+
+// ── Relatório de tempos de tramitação (GET api/contratacoes/painel/tempos) ──
+
+/** Um filtro aplicado, já em texto (o mesmo do cabeçalho do PDF e da Leia-me da planilha). */
+export interface CtrFiltroAplicado {
+  Rotulo: string;
+  Valor: string;
+}
+
+/**
+ * Os tempos de um processo dentro da SGDI, em dias corridos. Trecho nulo = falta uma das
+ * datas ou a etapa não se aplica (ver os dois flags): fica fora da média.
+ */
+export interface CtrTempoProcesso {
+  Id: number;
+  NumeroProcesso: string;
+  OrgaoSigla: string;
+  OrgaoNome: string;
+  Objeto: string;
+  CategoriaObjeto: string;
+  Origem: string;
+  Criticidade?: string | null;
+  Situacao: string;
+  ChegadaSgdi?: string | null;
+  /** Data do fato que encerrou a análise; nula em andamento. */
+  SaidaSgdi?: string | null;
+  FatoSaida?: string | null;
+  UgticNaoSeAplica: boolean;
+  RetornoOrgaoNaoSeAplica: boolean;
+  AnaliseTecnicaArea?: string | null;
+  SgdiParaSubgd?: number | null;
+  SubgdParaUgtic?: number | null;
+  UgticParaRetornoGab?: number | null;
+  RetornoGabParaOrgao?: number | null;
+  AnaliseTecnica?: number | null;
+  ChegadaParaNotaInformativa?: number | null;
+  /** Espera pelo esclarecimento do órgão, dentro do total. */
+  EsperaEsclarecimento?: number | null;
+  /** Da chegada até a saída; em andamento, até hoje. */
+  TempoTotal?: number | null;
+  TempoSemEspera?: number | null;
+  EmAndamento: boolean;
+}
+
+/** Amostra, média (uma casa), mediana, mínimo e máximo de um trecho. */
+export interface CtrResumoTempo {
+  Codigo: string;
+  Trecho: string;
+  Amostra: number;
+  Media?: number | null;
+  Mediana?: number | null;
+  Minimo?: number | null;
+  Maximo?: number | null;
+}
+
+export interface CtrTempoPorCategoria {
+  Categoria: string;
+  Processos: number;
+  EmAndamento: number;
+  /** Tempo total das análises encerradas da categoria. */
+  TempoTotal: CtrResumoTempo;
+}
+
+export interface CtrRelatorioTempos {
+  GeradoEm: string;
+  /** yyyy-MM-dd: o dia usado nos processos em andamento. */
+  Hoje: string;
+  Filtros: CtrFiltroAplicado[];
+  TotalProcessos: number;
+  /** Passou do teto de 5.000: a lista e o resumo cobrem só os de chegada mais recente. */
+  Limitado: boolean;
+  TotalEmAndamento: number;
+  Processos: CtrTempoProcesso[];
+  Resumo: CtrResumoTempo[];
+  PorCategoria: CtrTempoPorCategoria[];
 }
 
 // ── Painel público (GET api/contratacoes/publico/painel, anônimo) ───────────
