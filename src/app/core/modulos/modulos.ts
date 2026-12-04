@@ -14,6 +14,8 @@ export const Modulos = {
   Contratacoes: 'contratacoes',
   /** Governança Estratégica: princípios, PETIC-DF e PDTIC de cada órgão (Decreto nº 48.900/2026). */
   Planejamento: 'planejamento',
+  /** Decisões, orientações e boas práticas de contratações de TIC (índice público das decisões do TCDF). */
+  Decisoes: 'decisoes',
   Administracao: 'administracao'
 } as const;
 
@@ -29,6 +31,8 @@ export interface AbaModulo {
   filhos?: { rotulo: string; rota: string }[];
   /** Contador ao lado do rótulo (pedidos de acesso esperando decisão). */
   contador?: 'pedidosAcesso';
+  /** Só o administrador do SGDP vê a aba (a API também recusa os demais). */
+  soAdmin?: boolean;
 }
 
 export interface ModuloSgdp {
@@ -132,6 +136,34 @@ export const MODULOS: ModuloSgdp[] = [
         ]
       },
       { rotulo: 'Importar planilha', rota: '/analises/importacao', prefixos: ['/analises/importacao'], icone: 'upload_file' }
+    ]
+  },
+  {
+    id: Modulos.Decisoes,
+    nome: 'Decisões, orientações e boas práticas de contratações de TIC',
+    nomeCurto: 'Decisões e orientações de TIC',
+    descricao: 'Índice público das decisões do TCDF e das orientações de outros órgãos sobre contratações de TIC: envio do PDF, leitura pela IA, conferência e publicação.',
+    itens: ['Envio dos PDFs e leitura pela IA', 'Conferência e publicação', 'Página pública com o acervo'],
+    icone: 'balance',
+    rota: '/decisoes',
+    prefixos: ['/decisoes'],
+    // Verde 700: o único tom com texto branco permitido (regra de contraste) que nenhum card usava
+    tom: {
+      faixa: 'bg-green-700',
+      icone: 'bg-green-50 text-green-700',
+      botao: 'bg-green-700 hover:bg-green-800',
+      chip: 'bg-green-50 text-green-800 border-green-200',
+      aba: 'border-green-700 text-green-800'
+    },
+    abas: [
+      { rotulo: 'Documentos', rota: '/decisoes/documentos', prefixos: ['/decisoes/documentos'], icone: 'description' },
+      { rotulo: 'Enviar PDFs', rota: '/decisoes/enviar', prefixos: ['/decisoes/enviar'], icone: 'upload_file' },
+      { rotulo: 'Processos', rota: '/decisoes/processos', prefixos: ['/decisoes/processos'], icone: 'folder_open' },
+      { rotulo: 'Vocabulário', rota: '/decisoes/vocabulario', prefixos: ['/decisoes/vocabulario'], icone: 'sell' },
+      {
+        rotulo: 'Importar o índice antigo', rota: '/decisoes/importacao', prefixos: ['/decisoes/importacao'],
+        icone: 'move_to_inbox', soAdmin: true
+      }
     ]
   },
   {

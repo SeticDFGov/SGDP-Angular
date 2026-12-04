@@ -1,0 +1,83 @@
+<div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+  <div>
+    <label [for]="id('numero')" class="block text-sm font-semibold text-gray-900 mb-1">Número do processo <span class="text-red-600" aria-hidden="true">*</span></label>
+    <input [id]="id('numero')" [name]="id('numero')" type="text" maxlength="40" required [(ngModel)]="form.Numero"
+           placeholder="Ex.: 00600-00006975/2026-11-e"
+           [attr.aria-invalid]="!!problemas['Numero']" [attr.aria-describedby]="problemas['Numero'] ? id('numero-erro') : null"
+           [attr.data-erro]="problemas['Numero'] ? 'sim' : null"
+           class="w-full px-3 py-2 border rounded-md text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-500"
+           [ngClass]="problemas['Numero'] ? 'border-red-500' : 'border-gray-300'">
+    <p *ngIf="problemas['Numero']" [id]="id('numero-erro')" class="text-xs text-red-700 mt-1">{{ problemas['Numero'] }}</p>
+  </div>
+  <div>
+    <label [for]="id('emissor')" class="block text-sm font-semibold text-gray-900 mb-1">Emissor <span class="text-red-600" aria-hidden="true">*</span></label>
+    <select [id]="id('emissor')" [name]="id('emissor')" required [(ngModel)]="form.EmissorId"
+            [attr.aria-invalid]="!!problemas['EmissorId']" [attr.aria-describedby]="problemas['EmissorId'] ? id('emissor-erro') : null"
+            [attr.data-erro]="problemas['EmissorId'] ? 'sim' : null"
+            class="w-full px-3 py-2 border rounded-md text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+            [ngClass]="problemas['EmissorId'] ? 'border-red-500' : 'border-gray-300'">
+      <option [ngValue]="null" disabled>Escolha o emissor</option>
+      <option *ngFor="let e of emissores" [ngValue]="e.Id">{{ e.Nome }}</option>
+    </select>
+    <p *ngIf="problemas['EmissorId']" [id]="id('emissor-erro')" class="text-xs text-red-700 mt-1">{{ problemas['EmissorId'] }}</p>
+  </div>
+  <div>
+    <label [for]="id('sigla')" class="block text-sm font-semibold text-gray-900 mb-1">Sigla do órgão <span class="text-red-600" aria-hidden="true">*</span></label>
+    <input [id]="id('sigla')" [name]="id('sigla')" type="text" maxlength="40" required [(ngModel)]="form.OrgaoSigla" placeholder="Ex.: DETRAN/DF"
+           [attr.aria-invalid]="!!problemas['OrgaoSigla']" [attr.aria-describedby]="problemas['OrgaoSigla'] ? id('sigla-erro') : null"
+           [attr.data-erro]="problemas['OrgaoSigla'] ? 'sim' : null"
+           class="w-full px-3 py-2 border rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+           [ngClass]="problemas['OrgaoSigla'] ? 'border-red-500' : 'border-gray-300'">
+    <p *ngIf="problemas['OrgaoSigla']" [id]="id('sigla-erro')" class="text-xs text-red-700 mt-1">{{ problemas['OrgaoSigla'] }}</p>
+  </div>
+  <div>
+    <label [for]="id('orgao')" class="block text-sm font-semibold text-gray-900 mb-1">Nome do órgão</label>
+    <input [id]="id('orgao')" [name]="id('orgao')" type="text" maxlength="200" [(ngModel)]="form.OrgaoNome"
+           class="w-full px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+  </div>
+  <div>
+    <label [for]="id('licitacao')" class="block text-sm font-semibold text-gray-900 mb-1">Licitação</label>
+    <input [id]="id('licitacao')" [name]="id('licitacao')" type="text" maxlength="200" [(ngModel)]="form.Licitacao" placeholder="Ex.: Pregão Eletrônico nº 90015/2026"
+           class="w-full px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+  </div>
+  <div>
+    <label [for]="id('modalidade')" class="block text-sm font-semibold text-gray-900 mb-1">Modalidade</label>
+    <input [id]="id('modalidade')" [name]="id('modalidade')" type="text" maxlength="200" [(ngModel)]="form.Modalidade"
+           class="w-full px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+  </div>
+  <div class="md:col-span-2">
+    <label [for]="id('objeto')" class="block text-sm font-semibold text-gray-900 mb-1">Objeto <span class="text-red-600" aria-hidden="true">*</span></label>
+    <textarea [id]="id('objeto')" [name]="id('objeto')" rows="3" maxlength="1000" required [(ngModel)]="form.Objeto"
+              [attr.aria-invalid]="!!problemas['Objeto']" [attr.aria-describedby]="problemas['Objeto'] ? id('objeto-erro') : null"
+              [attr.data-erro]="problemas['Objeto'] ? 'sim' : null"
+              class="w-full px-3 py-2 border rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+              [ngClass]="problemas['Objeto'] ? 'border-red-500' : 'border-gray-300'"></textarea>
+    <p *ngIf="problemas['Objeto']" [id]="id('objeto-erro')" class="text-xs text-red-700 mt-1">{{ problemas['Objeto'] }}</p>
+  </div>
+  <div>
+    <label [for]="id('valor')" class="block text-sm font-semibold text-gray-900 mb-1">Valor estimado (R$)</label>
+    <input [id]="id('valor')" [name]="id('valor')" type="text" inputmode="decimal" [ngModel]="valorTexto"
+           (ngModelChange)="aoMudarValor($event)" (blur)="aoSairDoValor()"
+           [attr.aria-describedby]="problemas['ValorEstimado'] ? id('valor-erro') + ' ' + id('valor-ajuda') : id('valor-ajuda')"
+           [attr.aria-invalid]="!!problemas['ValorEstimado']" [attr.data-erro]="problemas['ValorEstimado'] ? 'sim' : null"
+           class="w-full px-3 py-2 border rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+           [ngClass]="problemas['ValorEstimado'] ? 'border-red-500' : 'border-gray-300'">
+    <p *ngIf="problemas['ValorEstimado']" [id]="id('valor-erro')" class="text-xs text-red-700 mt-1">{{ problemas['ValorEstimado'] }}</p>
+    <p [id]="id('valor-ajuda')" class="text-xs text-gray-500 italic mt-1">Deixe em branco quando o valor for sigiloso ou não constar. Ex.: 1.250.000,50.</p>
+  </div>
+  <div>
+    <label [for]="id('relator')" class="block text-sm font-semibold text-gray-900 mb-1">Relator ou autor</label>
+    <input [id]="id('relator')" [name]="id('relator')" type="text" maxlength="200" [(ngModel)]="form.Relator"
+           class="w-full px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+  </div>
+  <div class="md:col-span-2">
+    <label [for]="id('situacao')" class="block text-sm font-semibold text-gray-900 mb-1">Situação do processo</label>
+    <textarea [id]="id('situacao')" [name]="id('situacao')" rows="3" maxlength="1000" [(ngModel)]="form.Situacao" [attr.aria-describedby]="id('situacao-ajuda')"
+              class="w-full px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+    <p [id]="id('situacao-ajuda')" class="text-xs text-gray-500 italic mt-1">Uma ou duas frases com o estado atual (aparece na página pública).</p>
+  </div>
+  <app-dec-termos class="md:col-span-2 block" [idBase]="id('tecnologias')" rotulo="Tecnologias" [termos]="vocabulario.Tecnologias"
+                  [escolhidos]="form.TecnologiaIds" [sugeridos]="tecnologiasSugeridas" (mudou)="form.TecnologiaIds = $event"></app-dec-termos>
+  <app-dec-termos class="md:col-span-2 block" [idBase]="id('temas')" rotulo="Temas" [termos]="vocabulario.Temas"
+                  [escolhidos]="form.TemaIds" [sugeridos]="temasSugeridos" (mudou)="form.TemaIds = $event"></app-dec-termos>
+</div>

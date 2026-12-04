@@ -24,10 +24,11 @@
   // junto com as classes do Tailwind, que é quando o tema muda).
   (function () {
     var html = document.documentElement;
-    // Painel público da Supervisão incorporado em outro site (iframe): a classe incorporado
-    // tira o VLibras (o do site de fora vale) e o tema pode vir no endereço (?tema=), sem
-    // gravar nada. A barra de acessibilidade também fica de fora nesse caminho (App).
-    var incorporado = location.pathname.indexOf('/transparencia-contratacoes/incorporar') === 0;
+    // Painel público da Supervisão ou página pública das decisões de TIC incorporados em outro
+    // site (iframe): a classe incorporado tira o VLibras (o do site de fora vale) e o tema pode
+    // vir no endereço (?tema=), sem gravar nada. A barra de acessibilidade também fica de fora
+    // nesses caminhos (App).
+    var incorporado = /^\/(transparencia-contratacoes|decisoes-tic)\/incorporar/.test(location.pathname);
     var temaPedido = incorporado ? (/[?&]tema=(claro|escuro|alto-contraste)(&|$)/.exec(location.search) || [])[1] : null;
     if (incorporado) html.classList.add('incorporado');
     var p = {};

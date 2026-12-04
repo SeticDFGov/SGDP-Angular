@@ -64,9 +64,15 @@ export class MainLayout implements OnInit {
     return aba.prefixos.some(p => this.rotaAtual === p || this.rotaAtual.startsWith(p + '/'));
   }
 
+  /** Abas do módulo aberto; a de `soAdmin` só para o administrador do SGDP. */
+  get abas(): AbaModulo[] {
+    const admin = this.user?.Perfil === 'admin';
+    return this.modulo?.abas.filter(aba => !aba.soAdmin || admin) ?? [];
+  }
+
   /** Sub-abas (nível 2) da aba aberta, quando ela tem. */
   get filhosAtivos(): { rotulo: string; rota: string }[] {
-    return this.modulo?.abas.find(aba => this.abaAtiva(aba))?.filhos ?? [];
+    return this.abas.find(aba => this.abaAtiva(aba))?.filhos ?? [];
   }
 
   subAbaAtiva(rota: string): boolean {

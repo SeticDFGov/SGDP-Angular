@@ -30,7 +30,8 @@ const EXEMPLO_JUSTIFICATIVA: Record<string, string> = {
   [Modulos.Demandas]: 'Ex.: sou da equipe de TIC da minha unidade e vou acompanhar as demandas dela.',
   [Modulos.Pgia]: 'Ex.: trabalho no órgão X e vou registrar o uso de IA da minha equipe.',
   [Modulos.Contratacoes]: 'Ex.: entrei na equipe da SGDI que analisa as contratações de TIC.',
-  [Modulos.Planejamento]: 'Ex.: sou da equipe de TIC do órgão X e vou ajudar a elaborar o PDTIC.'
+  [Modulos.Planejamento]: 'Ex.: sou da equipe de TIC do órgão X e vou ajudar a elaborar o PDTIC.',
+  [Modulos.Decisoes]: 'Ex.: entrei na equipe da SGDI que mantém o índice das decisões do TCDF sobre contratações de TIC.'
 };
 
 /** Quem decide os pedidos do módulo, além dos administradores do sistema (janela do pedido). */
@@ -191,6 +192,8 @@ export class InicioComponent implements OnInit {
         return admin ? 'Administrador' : 'Supervisão contínua (SGDI)';
       case Modulos.Planejamento:
         return admin ? 'Administrador: visão de todos os papéis' : this.comoEntraPlanejamento();
+      case Modulos.Decisoes:
+        return admin ? 'Administrador' : 'Envia, confere e publica os documentos';
       case Modulos.Administracao:
         return 'Administrador do sistema';
       default:

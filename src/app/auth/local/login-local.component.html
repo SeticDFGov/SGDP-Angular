@@ -78,6 +78,19 @@
         </button>
       </div>
 
+      <h2 class="text-sm font-semibold text-gray-900 mb-2">Decisões e orientações de TIC</h2>
+      <p class="text-xs text-gray-500 italic mb-2">Índice das decisões do TCDF sobre contratações de TIC: envio, conferência e publicação. A página pública é a /decisoes-tic.</p>
+      <div class="space-y-2 mb-6">
+        <button *ngFor="let p of personasDecisoes" (click)="entrarComo(p)" [disabled]="entrando"
+          class="w-full flex items-center justify-between p-3 bg-gray-50 rounded-lg border border-gray-200 hover:border-blue-400 hover:bg-blue-50 text-left disabled:opacity-50">
+          <span>
+            <span class="font-medium text-gray-900">{{ p.Nome }}</span>
+            <span class="block text-xs text-gray-500 italic mt-0.5">{{ p.Descricao }}</span>
+          </span>
+          <span class="material-icons text-blue-600" aria-hidden="true">login</span>
+        </button>
+      </div>
+
       <h2 class="text-sm font-semibold text-gray-900 mb-2">Perfis do SGDP</h2>
       <div class="space-y-2 mb-6">
         <button *ngFor="let p of personas" (click)="entrarComo(p)" [disabled]="entrando"
@@ -115,6 +128,7 @@
           <label class="flex items-center gap-2"><input type="checkbox" [(ngModel)]="form.ConcederDemandas"> Conceder Demandas (consulta)</label>
           <label class="flex items-center gap-2"><input type="checkbox" [(ngModel)]="form.ConcederPgia"> Conceder PGIA (agente)</label>
           <label class="flex items-center gap-2"><input type="checkbox" [(ngModel)]="form.ConcederPlanejamento"> Conceder Governança Estratégica</label>
+          <label class="flex items-center gap-2"><input type="checkbox" [(ngModel)]="form.ConcederDecisoes"> Conceder Decisões e orientações de TIC</label>
         </div>
         <select [(ngModel)]="form.PapelPlanejamento" aria-label="Papel na Governança Estratégica" [disabled]="!form.ConcederPlanejamento"
           class="px-3 py-2 border border-gray-300 rounded-md text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:bg-gray-100 disabled:text-gray-500">

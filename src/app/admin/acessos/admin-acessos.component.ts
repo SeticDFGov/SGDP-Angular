@@ -145,6 +145,8 @@ export class AdminAcessosComponent implements OnInit {
         return 'Agente (grupo do Keycloak)';
       case Modulos.Contratacoes:
         return 'Supervisão contínua';
+      case Modulos.Decisoes:
+        return 'Concedido';
       case Modulos.Planejamento:
         return u.PapelPlanejamento ? rotuloCurtoPapelPlanejamento(u.PapelPlanejamento) : 'Concedido, sem papel';
       default:
@@ -177,6 +179,7 @@ export class AdminAcessosComponent implements OnInit {
         Pgia: this.concedido(u, Modulos.Pgia) || !!u.PapelPgia,
         PapelPgia: u.PapelPgia,
         Contratacoes: u.PapelContratacoes === PapeisContratacoes.Analise,
+        Decisoes: this.concedido(u, Modulos.Decisoes),
         Planejamento: planejamento,
         PapelPlanejamento: papelPlanejamento
       },
@@ -249,7 +252,8 @@ export class AdminAcessosComponent implements OnInit {
       Demandas: form.Demandas,
       Pgia: form.Pgia,
       PapelPgia: form.Pgia ? form.PapelPgia : null,
-      Contratacoes: form.Contratacoes
+      Contratacoes: form.Contratacoes,
+      Decisoes: form.Decisoes
     };
     // Ausente = não muda nada no servidor: só vai quando o bloco foi mexido
     if (mexeuPlanejamento) {

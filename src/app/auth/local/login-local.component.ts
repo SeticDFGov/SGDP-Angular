@@ -108,6 +108,15 @@ export class LoginLocalComponent {
     }
   ];
 
+  // Decisões e orientações de TIC: um papel só (quem tem o módulo envia, confere e publica),
+  // concedido como Demandas (acesso_modulo). A importação do índice antigo é da Ana Admin.
+  personasDecisoes: PersonaLocal[] = [
+    {
+      Email: 'decisoes@local.teste', Nome: 'Diana das Decisões', Perfil: 'basico', ConcederModulos: ['decisoes'],
+      Descricao: 'Equipe da SGDI que mantém o índice: envia os PDFs, confere a leitura da IA, publica e edita o vocabulário'
+    }
+  ];
+
   // Uma persona por papel da Governança Estratégica (Decreto nº 48.900/2026). Os
   // papéis de órgão ficam na Secretaria de Estado de Saúde (SES): o back-end do
   // modo local liga a persona à unidade SES (e cria o órgão SES se faltar).
@@ -131,10 +140,10 @@ export class LoginLocalComponent {
 
   form: {
     Email: string; Nome: string; Perfil: string; PapelPgia: string; PapelContratacoes: string;
-    ConcederDemandas: boolean; ConcederPgia: boolean;
+    ConcederDemandas: boolean; ConcederPgia: boolean; ConcederDecisoes: boolean;
     ConcederPlanejamento: boolean; PapelPlanejamento: string;
   } = {
-    Email: '', Nome: '', Perfil: 'gestor', PapelPgia: '', PapelContratacoes: '', ConcederDemandas: false, ConcederPgia: false,
+    Email: '', Nome: '', Perfil: 'gestor', PapelPgia: '', PapelContratacoes: '', ConcederDemandas: false, ConcederPgia: false, ConcederDecisoes: false,
     ConcederPlanejamento: false, PapelPlanejamento: PapeisPlanejamento.Orgao
   };
   entrando = false;
@@ -178,7 +187,8 @@ export class LoginLocalComponent {
     // (e "planejamento" sem papel o back-end recusa)
     const concessoes = [
       ...(this.form.ConcederDemandas ? ['demandas'] : []),
-      ...(this.form.ConcederPgia ? ['pgia'] : [])
+      ...(this.form.ConcederPgia ? ['pgia'] : []),
+      ...(this.form.ConcederDecisoes ? ['decisoes'] : [])
     ];
     this.authService.loginLocal({
       Email: this.form.Email,

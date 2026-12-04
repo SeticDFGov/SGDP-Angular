@@ -71,9 +71,9 @@
     </div>
 
     <!-- Abas do módulo aberto (o PGIA tem a trilha própria) -->
-    <div *ngIf="modulo && modulo.abas.length" class="bg-white border-b border-gray-200">
+    <div *ngIf="modulo && abas.length" class="bg-white border-b border-gray-200">
       <nav class="px-4 md:px-6 flex items-center gap-1 overflow-x-auto" [attr.aria-label]="'Telas de ' + modulo.nome">
-        <a *ngFor="let aba of modulo.abas" [routerLink]="aba.rota"
+        <a *ngFor="let aba of abas" [routerLink]="aba.rota"
            class="flex items-center gap-2 px-4 py-3 text-sm font-medium border-b-2 whitespace-nowrap transition-colors"
            [ngClass]="abaAtiva(aba) ? modulo.tom.aba : 'border-transparent text-gray-600 hover:text-gray-900 hover:border-gray-300'"
            [attr.aria-current]="abaAtiva(aba) ? 'page' : null">

@@ -1,0 +1,104 @@
+<div class="bg-white rounded-lg shadow p-6 max-w-5xl">
+  <h1 class="text-lg font-semibold text-gray-900">Importar o índice antigo</h1>
+  <p class="text-sm text-gray-600 mb-4">Traz para o SGDP os processos e documentos do índice que ficava no site estático. Faz-se uma
+    vez; repetir não duplica nada.</p>
+
+  <p *ngIf="ehAdmin() === null" class="text-sm text-gray-600">Carregando...</p>
+
+  <div *ngIf="ehAdmin() === false" class="border-l-4 border-amber-400 bg-amber-50 rounded-r-md p-3 text-sm text-amber-800">
+    Só o administrador do SGDP faz a importação do índice antigo.
+    <a routerLink="/decisoes/documentos" class="font-semibold underline">Voltar para os documentos</a>
+  </div>
+
+  <ng-container *ngIf="ehAdmin()">
+    <section class="mb-6" aria-labelledby="dec-imp-passo1">
+      <h2 id="dec-imp-passo1" class="text-base font-semibold text-gray-900 mb-1">1. Envie o índice</h2>
+      <p class="text-sm text-gray-600 mb-3">Os arquivos ficam na pasta <span class="font-mono text-xs">dados</span> do índice antigo. O
+        servidor cria os processos e os documentos, que ficam aguardando o PDF.</p>
+      <div class="grid gap-3 md:grid-cols-2">
+        <div>
+          <label for="dec-imp-acervo" class="block text-sm font-medium text-gray-700 mb-1">acervo.js *</label>
+          <input id="dec-imp-acervo" type="file" accept=".js" (change)="escolherAcervo($event)" [disabled]="enviandoAcervo"
+                 [attr.aria-invalid]="erroAcervo ? 'true' : null" [attr.aria-describedby]="erroAcervo ? 'dec-imp-acervo-erro' : null"
+                 class="block w-full text-sm text-gray-700">
+          <p *ngIf="erroAcervo" id="dec-imp-acervo-erro" class="text-xs text-red-700 mt-1">{{ erroAcervo }}</p>
+        </div>
+        <div>
+          <label for="dec-imp-fora" class="block text-sm font-medium text-gray-700 mb-1">fora-do-indice.json (opcional)</label>
+          <input id="dec-imp-fora" type="file" accept=".json" (change)="escolherForaDoIndice($event)" [disabled]="enviandoAcervo"
+                 aria-describedby="dec-imp-fora-ajuda" class="block w-full text-sm text-gray-700">
+          <p id="dec-imp-fora-ajuda" class="text-xs text-gray-500 italic mt-1">Os arquivos listados nele ficam de fora da importação.</p>
+        </div>
+      </div>
+      <button type="button" (click)="enviarAcervo()" [disabled]="enviandoAcervo"
+              class="mt-3 inline-flex items-center gap-1 px-5 py-2 rounded-md bg-blue-600 text-white text-sm font-semibold hover:bg-blue-700 disabled:opacity-50">
+        <span class="material-icons text-lg leading-none" aria-hidden="true">upload_file</span>{{ enviandoAcervo ? 'Importando...' : 'Importar o índice' }}
+      </button>
+
+      <div *ngIf="resultadoAcervo as r" class="mt-4 border border-gray-200 rounded-md p-4">
+        <h3 #tituloResultado tabindex="-1" class="text-sm font-semibold text-gray-900 mb-2">Resultado da importação do índice</h3>
+        <ul class="text-sm text-gray-700 list-disc pl-5">
+          <li>{{ r.ProcessosCriados }} processos criados e {{ r.ProcessosExistentes }} que já existiam.</li>
+          <li>{{ r.DocumentosCriados }} documentos criados e {{ r.DocumentosExistentes }} que já existiam.</li>
+          <li>{{ r.ArquivosEsperados.length }} PDFs esperados no passo 2.</li>
+        </ul>
+        <details *ngIf="r.Avisos.length" class="mt-2">
+          <summary class="text-sm font-semibold text-amber-800 cursor-pointer">{{ r.Avisos.length }} avisos (nomes que não estão no vocabulário e foram ignorados)</summary>
+          <ul class="text-xs text-gray-700 list-disc pl-5 mt-1">
+            <li *ngFor="let a of r.Avisos">{{ a }}</li>
+          </ul>
+        </details>
+      </div>
+    </section>
+
+    <section class="mb-6" aria-labelledby="dec-imp-passo2">
+      <h2 id="dec-imp-passo2" #tituloPdfs tabindex="-1" class="text-base font-semibold text-gray-900 mb-1">2. Envie os PDFs</h2>
+      <p class="text-sm text-gray-600 mb-3">Escolha os PDFs da pasta <span class="font-mono text-xs">documentos</span> do índice antigo
+        (pode escolher todos de uma vez). Cada um casa pelo nome com um documento aguardando o PDF e já sai publicado; os que já
+        foram conferidos no índice antigo não passam pela IA. O envio é um arquivo por vez.</p>
+      <label for="dec-imp-pdfs" class="block text-sm font-medium text-gray-700 mb-1">PDFs</label>
+      <input id="dec-imp-pdfs" type="file" accept=".pdf,application/pdf" multiple (change)="escolherPdfs($event)" [disabled]="enviandoPdfs"
+             class="block w-full text-sm text-gray-700">
+      <p *ngIf="pdfs.length" class="text-xs text-gray-500 italic mt-1">{{ pdfs.length }} arquivos escolhidos.</p>
+      <button type="button" (click)="enviarPdfs()" [disabled]="enviandoPdfs || !pdfs.length"
+              class="mt-3 inline-flex items-center gap-1 px-5 py-2 rounded-md bg-blue-600 text-white text-sm font-semibold hover:bg-blue-700 disabled:opacity-50">
+        <span class="material-icons text-lg leading-none" aria-hidden="true">upload</span>{{ enviandoPdfs ? 'Enviando...' : 'Enviar os PDFs' }}
+      </button>
+
+      <div *ngIf="enviandoPdfs || resultados.length" class="mt-4">
+        <p class="text-sm text-gray-700 mb-1" role="status">{{ feitos }} de {{ pdfs.length }} enviados.</p>
+        <progress class="w-full" [value]="feitos" [max]="pdfs.length || 1" aria-label="Progresso do envio dos PDFs"></progress>
+        <p *ngIf="!enviandoPdfs && resultados.length" class="text-sm text-gray-700 mt-2">
+          {{ resumoDosPdfs }}
+        </p>
+        <div class="overflow-y-auto max-h-96 relative mt-2 border border-gray-200 rounded-md" tabindex="0" role="region" aria-label="Resultado de cada PDF">
+          <ul class="divide-y divide-gray-200 text-sm">
+            <li *ngFor="let r of resultados" class="flex flex-wrap items-start gap-2 px-3 py-2">
+              <span class="inline-block px-2 py-0.5 rounded-full text-xs font-semibold border whitespace-nowrap" [ngClass]="corResultado(r.resultado)">{{ rotuloResultado(r.resultado) }}</span>
+              <span class="flex-1 min-w-0 break-all text-gray-900">{{ r.nome }}</span>
+              <span *ngIf="r.mensagem" class="w-full text-xs text-gray-600">{{ r.mensagem }}</span>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section aria-labelledby="dec-imp-pendentes">
+      <h2 id="dec-imp-pendentes" class="text-base font-semibold text-gray-900 mb-1">Ainda aguardando o PDF</h2>
+      <p *ngIf="erroPendentes()" class="text-sm text-red-700">{{ erroPendentes() }}
+        <button type="button" (click)="carregarPendentes()" class="text-blue-700 font-semibold underline">Tentar de novo</button></p>
+      <p *ngIf="!erroPendentes() && pendentes() === null" class="text-sm text-gray-600">Carregando...</p>
+      <p *ngIf="pendentes()?.length === 0" class="text-sm text-gray-600">Nenhum documento aguardando o PDF.</p>
+      <ng-container *ngIf="pendentes() as lista">
+        <ng-container *ngIf="lista.length">
+          <p class="text-sm text-gray-600 mb-2">{{ lista.length }} documentos aguardando o PDF:</p>
+          <div class="overflow-y-auto max-h-96 relative border border-gray-200 rounded-md" tabindex="0" role="region" aria-label="Documentos aguardando o PDF">
+            <ul class="divide-y divide-gray-200 text-xs font-mono text-gray-700">
+              <li *ngFor="let n of lista" class="px-3 py-1.5 break-all">{{ n }}</li>
+            </ul>
+          </div>
+        </ng-container>
+      </ng-container>
+    </section>
+  </ng-container>
+</div>
