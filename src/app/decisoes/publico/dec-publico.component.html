@@ -5,9 +5,10 @@
     <div class="max-w-6xl mx-auto px-4 py-5 flex flex-wrap items-center gap-4">
       <img src="assets/marca-gdf-branca.png" alt="Governo do Distrito Federal" class="h-10 w-auto">
       <div class="flex-1 min-w-0">
+        <p class="text-xs text-blue-100">Secretaria de Estado de Governança Digital e Integração · SGDI/DF</p>
         <h1 class="text-lg font-bold leading-tight">Decisões e orientações em contratações de TIC</h1>
-        <p class="text-sm text-blue-100">Índice de decisões, votos, despachos e informações técnicas do TCDF e de pareceres de
-        outros órgãos, da Secretaria de Estado de Governança Digital e Integração (SGDI)</p>
+        <p class="text-sm text-blue-100">Resumo das decisões do TCDF e de pareceres de outros órgãos sobre contratações de TIC,
+          por tecnologia, tema, mês e emissor.</p>
       </div>
       <button type="button" (click)="incorporarAberto.set(true)"
               class="w-full md:w-auto inline-flex items-center justify-center gap-2 px-3 py-2 rounded-md border border-blue-200 text-sm font-semibold hover:bg-white/10">
@@ -22,31 +23,40 @@
     <div *ngIf="incorporado" class="flex flex-wrap items-center justify-between gap-2 mb-3">
       <div>
         <h1 class="text-base font-bold text-blue-900 leading-tight">Decisões e orientações em contratações de TIC</h1>
-        <p class="text-xs text-gray-600">Índice da SGDI: decisões do TCDF e pareceres de outros órgãos</p>
+        <p class="text-xs text-gray-600">Resumo das decisões do TCDF e de pareceres de outros órgãos (SGDI/DF)</p>
       </div>
-      <a [href]="enderecoTelaCheia()" target="_blank" rel="noopener" aria-label="Abrir o índice em tela cheia, numa aba nova"
+      <a [href]="enderecoTelaCheia()" target="_blank" rel="noopener" aria-label="Abrir as decisões em tela cheia, numa aba nova"
          class="inline-flex items-center gap-1 text-sm font-semibold text-blue-700 underline">
         Abrir em tela cheia<span class="material-icons text-base leading-none" aria-hidden="true">open_in_new</span>
       </a>
     </div>
 
-    <div *ngIf="!incorporado" class="bg-blue-50 border border-blue-200 rounded-lg p-4 text-sm text-blue-950 leading-relaxed mb-5">
-      As decisões chegam à SGDI pelo art. 5º do Decreto nº 48.899/2026. Busque por palavra, órgão ou objeto, navegue por
-      tecnologia ou tema e use o botão Detalhar de cada linha para ver os dados do processo, a linha do tempo dos
-      documentos e o PDF de cada um.
-    </div>
+    <!-- Sobre esta página: os resumos não substituem os originais -->
+    <aside role="note" aria-labelledby="dec-pub-titulo-sobre"
+           class="bg-blue-50 border border-blue-200 rounded-lg p-4 text-sm text-blue-950 leading-relaxed mb-5">
+      <h2 id="dec-pub-titulo-sobre" class="font-semibold">Sobre esta página</h2>
+      <p class="mt-1">
+        O objetivo desta página é consolidar e apresentar, de forma resumida, as decisões sobre contratações de TIC no
+        Distrito Federal. Os resumos não substituem os documentos originais. O conteúdo completo pode ser obtido nos sites
+        dos respectivos órgãos:
+        <a href="https://www.tc.df.gov.br" target="_blank" rel="noopener" class="text-blue-700 underline">Tribunal de Contas do DF (TCDF)</a>,
+        <a href="https://www.pg.df.gov.br" target="_blank" rel="noopener" class="text-blue-700 underline">Procuradoria-Geral do DF (PGDF)</a>
+        e <a href="https://www.sinj.df.gov.br" target="_blank" rel="noopener" class="text-blue-700 underline">SINJ-DF</a>, no caso de normas.
+        <span class="sr-only">(Os links abrem numa aba nova.)</span>
+      </p>
+    </aside>
 
     <p *ngIf="carregando()" class="text-sm text-gray-600 text-center py-8">Carregando...</p>
 
     <div *ngIf="erro()" class="border-l-4 border-yellow-500 bg-yellow-50 p-4 text-sm leading-relaxed rounded-r-md">
-      Não foi possível carregar o índice agora. Atualize a página em alguns minutos.
+      Não foi possível carregar as decisões agora. Atualize a página em alguns minutos.
       <button type="button" (click)="carregar()" class="text-blue-700 font-semibold underline">Tentar de novo</button>
     </div>
 
     <ng-container *ngIf="!carregando() && !erro()">
 
       <!-- Números pelo que a busca e os filtros deixam. O número vai também no título, para o leitor de tela -->
-      <section aria-label="Números" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-5">
+      <section aria-label="Números" class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-5">
         <div *ngFor="let c of numeros()" class="bg-white rounded-lg px-5 py-4 flex items-center gap-4"
              [ngClass]="incorporado ? 'border border-gray-200' : 'shadow'">
           <span class="w-10 h-10 shrink-0 rounded-lg bg-blue-50 text-blue-700 flex items-center justify-center" aria-hidden="true">
@@ -65,15 +75,15 @@
         <label for="dec-pub-busca" class="block text-xs font-semibold text-gray-600 mb-1">Buscar</label>
         <div class="flex flex-col sm:flex-row gap-2">
           <input id="dec-pub-busca" type="search" autocomplete="off" [value]="textoBusca()" (input)="aoDigitar($any($event.target).value)"
-                 placeholder="Palavra, órgão ou objeto (ex.: ICTI, storage)"
+                 placeholder="Palavra, órgão ou objeto (ex.: ICTI, storage, pesquisa de preços)"
                  class="flex-1 min-w-0 px-3 py-2 border border-gray-300 rounded-md text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
           <button type="button" (click)="limparTudo()" [disabled]="!temFiltro()"
                   class="inline-flex items-center justify-center gap-1 px-4 py-2 border border-gray-300 rounded-md text-sm font-semibold text-gray-700 bg-white hover:bg-gray-50 disabled:opacity-50">
             <span class="material-icons text-lg leading-none" aria-hidden="true">close</span>Limpar filtros
           </button>
         </div>
-        <p class="text-xs text-gray-600 italic mt-1">A busca não diferencia acento nem maiúscula e procura no órgão, no objeto, na
-          situação, nos dados do detalhamento, nos resumos, nos pontos e no nome do arquivo.</p>
+        <p class="text-xs text-gray-600 italic mt-1">A busca não diferencia acento nem maiúscula e procura em todos os campos,
+          inclusive no resumo detalhado.</p>
       </section>
 
       <!-- Navegar por tecnologias ou temas: cada cartão escolhe ou tira o filtro -->
@@ -96,14 +106,14 @@
             <span class="flex items-start justify-between gap-2">
               <span class="text-sm font-semibold text-gray-900">{{ t.nome }}</span>
               <span class="shrink-0 px-2 rounded-full text-xs font-semibold tabular-nums"
-                    [ngClass]="t.quantidade ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-700'">{{ t.quantidade }}<span class="sr-only"> {{ t.quantidade === 1 ? 'processo' : 'processos' }}</span></span>
+                    [ngClass]="t.quantidade ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-700'">{{ t.quantidade }}<span class="sr-only"> {{ t.quantidade === 1 ? 'decisão' : 'decisões' }}</span></span>
             </span>
             <span *ngIf="t.descricao" class="block text-xs text-gray-600 mt-1">{{ t.descricao }}</span>
           </button>
         </div>
       </section>
 
-      <!-- Filtros encadeados: cada lista conta os processos pelos outros filtros -->
+      <!-- Filtros encadeados: cada lista conta as decisões pelos outros filtros -->
       <section aria-label="Filtros" class="bg-white rounded-lg p-4 mb-5" [ngClass]="incorporado ? 'border border-gray-200' : 'shadow'">
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end">
           <app-dec-escolha-multipla idBase="dec-pub-area" rotulo="Tecnologia" [opcoes]="opcoesArea()" [escolhidos]="area()"
@@ -112,7 +122,7 @@
           <app-dec-escolha-multipla idBase="dec-pub-eixo" rotulo="Tema" [opcoes]="opcoesEixo()" [escolhidos]="eixo()"
                                     textoTodos="Todos os temas" plural="temas" rotuloLimpar="Limpar temas"
                                     (alternar)="alternar('eixo', $event)" (limpar)="limparFiltro('eixo')"></app-dec-escolha-multipla>
-          <app-dec-escolha-multipla idBase="dec-pub-mes" rotulo="Mês do documento" [opcoes]="opcoesMes()" [escolhidos]="mes()"
+          <app-dec-escolha-multipla idBase="dec-pub-mes" rotulo="Mês" [opcoes]="opcoesMes()" [escolhidos]="mes()"
                                     textoTodos="Todos os meses" plural="meses" rotuloLimpar="Limpar meses"
                                     (alternar)="alternar('mes', $event)" (limpar)="limparFiltro('mes')"></app-dec-escolha-multipla>
           <app-dec-escolha-multipla idBase="dec-pub-emissor" rotulo="Emissor" [opcoes]="opcoesEmissor()" [escolhidos]="emissor()"
@@ -134,20 +144,10 @@
         </div>
       </section>
 
-      <!-- Resultado: as duas vistas -->
+      <!-- Decisões -->
       <section aria-labelledby="dec-pub-titulo-resultado" class="bg-white rounded-lg p-4 md:p-6" [ngClass]="incorporado ? 'border border-gray-200' : 'shadow'">
         <div class="flex flex-wrap items-start justify-between gap-3 mb-4">
-          <div>
-            <h2 id="dec-pub-titulo-resultado" tabindex="-1" class="text-base font-semibold text-blue-900 mb-2">Resultado</h2>
-            <div class="inline-flex flex-wrap rounded-md border border-gray-300 overflow-hidden" role="group" aria-label="Vista">
-              <button type="button" (click)="mudarVista('processos')" [attr.aria-pressed]="vista() === 'processos'"
-                      class="px-3 py-1.5 text-sm font-semibold"
-                      [ngClass]="vista() === 'processos' ? 'bg-blue-900 text-white' : 'bg-white text-gray-700 hover:bg-gray-50'">Tabela-resumo por processo</button>
-              <button type="button" (click)="mudarVista('documentos')" [attr.aria-pressed]="vista() === 'documentos'"
-                      class="px-3 py-1.5 text-sm font-semibold border-l-2 border-gray-300"
-                      [ngClass]="vista() === 'documentos' ? 'bg-blue-900 text-white' : 'bg-white text-gray-700 hover:bg-gray-50'">Documentos por mês</button>
-            </div>
-          </div>
+          <h2 id="dec-pub-titulo-resultado" tabindex="-1" class="text-base font-semibold text-blue-900">Decisões</h2>
           <div class="flex flex-col items-start md:items-end gap-2">
             <p class="text-sm text-gray-600">{{ contagemTexto() }}</p>
             <div class="flex flex-wrap gap-2">
@@ -160,13 +160,13 @@
                 <span class="material-icons text-lg leading-none" aria-hidden="true">link</span>Copiar link da busca
               </button>
             </div>
-            <label *ngIf="vista() === 'processos'" for="dec-pub-ordem" class="md:hidden flex items-center gap-2 text-xs font-semibold text-gray-600">
+            <label for="dec-pub-ordem" class="md:hidden flex items-center gap-2 text-xs font-semibold text-gray-600">
               Ordenar por
               <select id="dec-pub-ordem" [value]="ordem().col + '-' + (ordem().asc ? 'asc' : 'desc')"
                       (change)="ordenarPeloSeletor($any($event.target).value)"
                       class="px-2 py-1 border border-gray-300 rounded-md text-sm font-normal bg-white">
-                <option value="ultimaData-desc">Movimentação mais recente</option>
-                <option value="ultimaData-asc">Movimentação mais antiga</option>
+                <option value="data-desc">Decisão mais recente</option>
+                <option value="data-asc">Decisão mais antiga</option>
                 <option value="orgao-asc">Órgão, de A a Z</option>
                 <option value="objeto-asc">Objeto, de A a Z</option>
               </select>
@@ -175,15 +175,13 @@
         </div>
 
         <div *ngIf="!resultado().length" class="text-center py-8 text-sm text-gray-600">
-          <p>{{ processos().length ? 'Nenhum resultado com esses filtros.' : 'Nenhum documento publicado ainda.' }}</p>
+          <p>{{ decisoes().length ? 'Nenhuma decisão com esses filtros.' : 'Nenhuma decisão publicada ainda.' }}</p>
           <button *ngIf="temFiltro()" type="button" (click)="limparTudo()" class="mt-2 text-blue-700 font-semibold hover:underline">Limpar os filtros</button>
         </div>
 
-        <!-- Vista 1: tabela-resumo por processo. Só órgão, objeto e situação: o resto (número do processo
-             inclusive) fica no detalhamento, que só o botão "Detalhar" abre. Sem valor estimado em lugar nenhum. -->
-        <ng-container *ngIf="resultado().length && vista() === 'processos'">
-          <!-- Telas largas: tabela; a ordem padrão é a última movimentação, a mais recente primeiro -->
-          <div class="hidden md:block overflow-x-auto relative" tabindex="0" role="region" aria-label="Tabela-resumo por processo, com rolagem lateral">
+        <ng-container *ngIf="resultado().length">
+          <!-- Telas largas: tabela; a ordem padrão é a decisão mais recente -->
+          <div class="hidden md:block overflow-x-auto relative" tabindex="0" role="region" aria-label="Decisões, com rolagem lateral">
             <table class="w-full text-sm" aria-describedby="dec-pub-titulo-resultado">
               <thead>
                 <tr class="bg-blue-50 text-blue-900 text-left text-xs">
@@ -191,30 +189,39 @@
                     <button type="button" (click)="ordenarPor('orgao')" class="inline-flex items-center gap-1 font-semibold">
                       Órgão<span class="material-icons text-base leading-none" aria-hidden="true">{{ seta('orgao') }}</span></button>
                   </th>
+                  <th scope="col" class="px-3 py-2 whitespace-nowrap" [attr.aria-sort]="ariaSort('data')">
+                    <button type="button" (click)="ordenarPor('data')" class="inline-flex items-center gap-1 font-semibold">
+                      Decisão<span class="material-icons text-base leading-none" aria-hidden="true">{{ seta('data') }}</span></button>
+                  </th>
                   <th scope="col" class="px-3 py-2 whitespace-nowrap" [attr.aria-sort]="ariaSort('objeto')">
                     <button type="button" (click)="ordenarPor('objeto')" class="inline-flex items-center gap-1 font-semibold">
                       Objeto<span class="material-icons text-base leading-none" aria-hidden="true">{{ seta('objeto') }}</span></button>
                   </th>
-                  <th scope="col" class="px-3 py-2 whitespace-nowrap font-semibold">Situação</th>
-                  <th scope="col" class="px-3 py-2 whitespace-nowrap font-semibold">Detalhes</th>
+                  <th scope="col" class="px-3 py-2 whitespace-nowrap font-semibold">Resumo da decisão</th>
                 </tr>
               </thead>
               <tbody>
-                <ng-container *ngFor="let r of ordenados(); trackBy: porNumero; let i = index">
-                  <tr class="border-b border-gray-200 align-top" [ngClass]="aberto(r.proc.Numero) ? 'bg-blue-50' : ''">
-                    <td class="px-3 py-2 border-l-4" [ngClass]="aberto(r.proc.Numero) ? 'border-blue-600' : 'border-transparent'">
-                      <span class="block font-semibold text-gray-900">{{ r.proc.OrgaoSigla }}</span>
-                      <span *ngIf="r.proc.OrgaoNome" class="block text-xs text-gray-600">{{ r.proc.OrgaoNome }}</span>
+                <ng-container *ngFor="let d of ordenados(); trackBy: porId">
+                  <tr class="border-b border-gray-200 align-top" [ngClass]="aberto(d.Id) ? 'bg-blue-50' : ''">
+                    <td class="px-3 py-2 border-l-4" [ngClass]="aberto(d.Id) ? 'border-blue-600' : 'border-transparent'">
+                      <span class="block font-semibold text-gray-900">{{ d.Orgao }}</span>
+                      <span *ngIf="d.OrgaoNome" class="block text-xs text-gray-600">{{ d.OrgaoNome }}</span>
                     </td>
-                    <td class="px-3 py-2 text-gray-700"><ng-container *ngTemplateOutlet="realce; context: { $implicit: r.proc.Objeto }"></ng-container></td>
-                    <td class="px-3 py-2 text-gray-700"><ng-container *ngTemplateOutlet="realce; context: { $implicit: r.proc.Situacao || '-' }"></ng-container></td>
-                    <td class="px-3 py-2">
-                      <ng-container *ngTemplateOutlet="botaoDetalhar; context: { $implicit: r.proc, alvo: 'dec-pub-det-' + i }"></ng-container>
+                    <td class="px-3 py-2 text-gray-700">
+                      <span class="block"><ng-container *ngTemplateOutlet="realce; context: { $implicit: d.Decisao || d.Tipo || '-' }"></ng-container></span>
+                      <span *ngIf="d.Data" class="block text-xs text-gray-600">{{ data(d.Data) }}</span>
+                    </td>
+                    <td class="px-3 py-2 text-gray-700"><ng-container *ngTemplateOutlet="realce; context: { $implicit: d.Objeto }"></ng-container></td>
+                    <td class="px-3 py-2 text-gray-700">
+                      <ng-container *ngTemplateOutlet="realce; context: { $implicit: d.Resumo || '-' }"></ng-container>
+                      <div *ngIf="d.secoes.length" class="mt-2">
+                        <ng-container *ngTemplateOutlet="botaoDetalhar; context: { $implicit: d, alvo: 'dec-pub-det-' + d.Id }"></ng-container>
+                      </div>
                     </td>
                   </tr>
-                  <tr *ngIf="aberto(r.proc.Numero)" [id]="'dec-pub-det-' + i" class="bg-gray-50 border-b border-gray-200">
+                  <tr *ngIf="aberto(d.Id)" [id]="'dec-pub-det-' + d.Id" class="bg-gray-50 border-b border-gray-200">
                     <td colspan="4" class="px-4 py-4">
-                      <ng-container *ngTemplateOutlet="detalhe; context: { $implicit: r.proc }"></ng-container>
+                      <ng-container *ngTemplateOutlet="detalhe; context: { $implicit: d }"></ng-container>
                     </td>
                   </tr>
                 </ng-container>
@@ -222,56 +229,37 @@
             </table>
           </div>
 
-          <!-- Celular e quadro estreito: um bloco por processo, com o mesmo botão -->
+          <!-- Celular e quadro estreito: um bloco por decisão, com o mesmo botão -->
           <ul class="md:hidden border-t border-gray-200 text-sm">
-            <li *ngFor="let r of ordenados(); trackBy: porNumero; let i = index" class="border-b border-gray-200">
-              <div class="py-3 pl-2 pr-1 border-l-4" [ngClass]="aberto(r.proc.Numero) ? 'bg-blue-50 border-blue-600' : 'border-transparent'">
-                <p class="font-semibold text-gray-900">{{ r.proc.OrgaoSigla }}</p>
-                <p *ngIf="r.proc.OrgaoNome" class="text-xs text-gray-600">{{ r.proc.OrgaoNome }}</p>
-                <p class="text-gray-700 mt-1"><ng-container *ngTemplateOutlet="realce; context: { $implicit: r.proc.Objeto }"></ng-container></p>
-                <p class="text-xs text-gray-600 mt-1"><strong>Situação:</strong>&ngsp;<ng-container *ngTemplateOutlet="realce; context: { $implicit: r.proc.Situacao || '-' }"></ng-container></p>
-                <div class="mt-2">
-                  <ng-container *ngTemplateOutlet="botaoDetalhar; context: { $implicit: r.proc, alvo: 'dec-pub-cel-' + i }"></ng-container>
+            <li *ngFor="let d of ordenados(); trackBy: porId" class="border-b border-gray-200">
+              <div class="py-3 pl-2 pr-1 border-l-4" [ngClass]="aberto(d.Id) ? 'bg-blue-50 border-blue-600' : 'border-transparent'">
+                <p class="font-semibold text-gray-900">{{ d.Orgao }}</p>
+                <p *ngIf="d.OrgaoNome" class="text-xs text-gray-600">{{ d.OrgaoNome }}</p>
+                <p class="text-xs text-gray-600 mt-1"><ng-container *ngTemplateOutlet="realce; context: { $implicit: d.Decisao || d.Tipo || '-' }"></ng-container><ng-container *ngIf="d.Data"> · {{ data(d.Data) }}</ng-container></p>
+                <p class="text-gray-700 mt-1"><ng-container *ngTemplateOutlet="realce; context: { $implicit: d.Objeto }"></ng-container></p>
+                <p class="text-gray-700 mt-1"><ng-container *ngTemplateOutlet="realce; context: { $implicit: d.Resumo || '-' }"></ng-container></p>
+                <div *ngIf="d.secoes.length" class="mt-2">
+                  <ng-container *ngTemplateOutlet="botaoDetalhar; context: { $implicit: d, alvo: 'dec-pub-cel-' + d.Id }"></ng-container>
                 </div>
               </div>
-              <div *ngIf="aberto(r.proc.Numero)" [id]="'dec-pub-cel-' + i" class="bg-gray-50 px-3 py-3">
-                <ng-container *ngTemplateOutlet="detalhe; context: { $implicit: r.proc }"></ng-container>
+              <div *ngIf="aberto(d.Id)" [id]="'dec-pub-cel-' + d.Id" class="bg-gray-50 px-3 py-3">
+                <ng-container *ngTemplateOutlet="detalhe; context: { $implicit: d }"></ng-container>
               </div>
             </li>
           </ul>
-        </ng-container>
-
-        <!-- Vista 2: documentos por mês, do mais recente ao mais antigo -->
-        <ng-container *ngIf="resultado().length && vista() === 'documentos'">
-          <div *ngFor="let g of porMes()" class="mb-4">
-            <h3 class="text-sm font-semibold text-blue-900 border-b border-gray-200 py-1 mb-2">{{ g.titulo }}</h3>
-            <ul class="text-sm">
-              <li *ngFor="let it of g.itens" class="flex gap-3 py-2 border-b border-dashed border-gray-200">
-                <span class="w-24 shrink-0 font-mono text-xs text-gray-600">{{ data(it.doc.Data) }}</span>
-                <div class="flex-1 min-w-0">
-                  <p class="font-semibold text-gray-900">
-                    <ng-container *ngTemplateOutlet="realce; context: { $implicit: nomeDoDocumento(it.doc) }"></ng-container> · {{ it.proc.OrgaoSigla }}
-                    <ng-container *ngTemplateOutlet="pdf; context: { $implicit: it.doc }"></ng-container>
-                  </p>
-                  <p class="text-xs text-gray-600 break-words">{{ it.doc.Tipo || 'Documento' }} · {{ it.proc.Licitacao || it.proc.Objeto }}</p>
-                  <div class="mt-1"><ng-container *ngTemplateOutlet="desfechos; context: { $implicit: it.doc.Desfechos }"></ng-container></div>
-                  <p class="text-gray-700 mt-1"><ng-container *ngTemplateOutlet="realce; context: { $implicit: it.doc.Resumo }"></ng-container></p>
-                </div>
-              </li>
-            </ul>
-          </div>
         </ng-container>
       </section>
     </ng-container>
 
     <footer class="text-xs text-gray-600 leading-relaxed mt-5">
-      <p>Os resumos servem para orientação e não substituem o inteiro teor das deliberações. Confira sempre o documento original.</p>
-      <p *ngIf="atualizado()" class="mt-1">Última atualização do índice: {{ data(atualizado()) }}.</p>
+      <p>Página de consolidação e apresentação das decisões. Os resumos servem para orientação e não substituem o inteiro
+        teor das deliberações, disponível nos sites do TCDF, da PGDF e do SINJ-DF.</p>
+      <p *ngIf="atualizado()" class="mt-1">Última atualização: {{ data(atualizado()) }}.</p>
       <p *ngIf="incorporado" class="mt-1">Fonte: Secretaria de Estado de Governança Digital e Integração (SGDI), Governo do Distrito Federal.</p>
       <p *ngIf="!incorporado" class="mt-1">Esta página é aberta: você não precisa de senha.</p>
     </footer>
 
-    <!-- Região viva: o leitor de tela ouve quantos processos e documentos ficaram -->
+    <!-- Região viva: o leitor de tela ouve quantas decisões ficaram -->
     <p aria-live="polite" style="position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0">{{ anuncio() }}</p>
   </main>
 
@@ -282,59 +270,32 @@
 <!-- Texto com os termos da busca realçados (sem innerHTML) -->
 <ng-template #realce let-texto><ng-container *ngFor="let parte of (texto | decRealce: termos())"><mark *ngIf="parte.realce">{{ parte.texto }}</mark><ng-container *ngIf="!parte.realce">{{ parte.texto }}</ng-container></ng-container></ng-template>
 
-<!-- Desfechos com a cor da categoria -->
-<ng-template #desfechos let-lista>
-  <span *ngFor="let d of lista" class="inline-block mr-1 mb-1 px-2 py-0.5 rounded-full text-xs font-semibold border" [ngClass]="corDesfecho(d)">{{ d }}</span>
-</ng-template>
-
-<!-- Link do PDF público -->
-<ng-template #pdf let-doc>
-  <a [href]="enderecoPdf(doc.Id)" target="_blank" rel="noopener"
-     [attr.aria-label]="'Baixar o PDF de ' + nomeDoDocumento(doc)"
-     class="inline-flex items-center gap-1 ml-1 text-xs font-semibold text-blue-700 underline whitespace-nowrap">
-    <span class="material-icons text-base leading-none" aria-hidden="true">picture_as_pdf</span>PDF</a>
-</ng-template>
-
-<!-- Botão que abre e fecha o detalhamento (o único jeito de abrir: a linha não é clicável) -->
-<ng-template #botaoDetalhar let-p let-alvo="alvo">
-  <button type="button" (click)="alternarProcesso(p.Numero)" [attr.aria-expanded]="aberto(p.Numero)" [attr.aria-controls]="alvo"
-          [attr.aria-label]="rotuloDetalhar(p)"
+<!-- Botão que abre e fecha o resumo detalhado (a linha não é clicável) -->
+<ng-template #botaoDetalhar let-d let-alvo="alvo">
+  <button type="button" (click)="alternarDetalhe(d.Id)" [attr.aria-expanded]="aberto(d.Id)" [attr.aria-controls]="alvo"
+          [attr.aria-label]="rotuloDetalhar(d)"
           class="inline-flex items-center gap-1 px-3 py-1.5 border border-gray-300 rounded-md text-sm font-semibold text-blue-700 bg-white hover:bg-gray-50 whitespace-nowrap">
-    Detalhar<span class="material-icons text-base leading-none" aria-hidden="true">{{ aberto(p.Numero) ? 'expand_less' : 'expand_more' }}</span>
+    {{ aberto(d.Id) ? 'Fechar o resumo detalhado' : 'Ver resumo detalhado' }}<span class="material-icons text-base leading-none" aria-hidden="true">{{ aberto(d.Id) ? 'expand_less' : 'expand_more' }}</span>
   </button>
 </ng-template>
 
-<!-- Detalhamento do processo: número, dados, desfechos e a linha do tempo dos documentos -->
-<ng-template #detalhe let-p>
+<!-- Resumo detalhado: as seis seções em grade, com as lições em destaque -->
+<ng-template #detalhe let-d>
   <div class="text-sm">
-    <p class="text-gray-700 mb-1">
-      <strong>Processo:</strong>&ngsp;<span class="font-mono text-xs break-all"><ng-container *ngTemplateOutlet="realce; context: { $implicit: p.Numero }"></ng-container></span>
-    </p>
-    <p *ngIf="p.Licitacao" class="text-gray-700 mb-1"><strong>Licitação:</strong> {{ p.Licitacao }}</p>
-    <p class="text-gray-700 mb-1">
-      <strong>Modalidade:</strong> {{ p.Modalidade || '-' }} · <strong>Emissor:</strong> {{ p.Emissor }}
-      · <strong>Relator ou autor:</strong> {{ p.Relator || '-' }}
-    </p>
-    <p *ngIf="p.Tecnologias.length" class="text-gray-700 mt-2"><strong>Tecnologias:</strong>&ngsp;<span *ngFor="let t of p.Tecnologias" class="inline-block mr-1 mb-1 px-2 py-0.5 rounded-full text-xs bg-blue-50 text-blue-900 border border-blue-200">{{ t }}</span>
-    </p>
-    <p *ngIf="p.Temas.length" class="text-gray-700 mt-1"><strong>Temas:</strong>&ngsp;<span *ngFor="let t of p.Temas" class="inline-block mr-1 mb-1 px-2 py-0.5 rounded-full text-xs bg-purple-50 text-purple-800 border border-purple-200">{{ t }}</span>
-    </p>
-    <p *ngIf="p.desfechos.length" class="text-gray-700 mt-1"><strong>Desfechos:</strong>&ngsp;<ng-container *ngTemplateOutlet="desfechos; context: { $implicit: p.desfechos }"></ng-container>
-    </p>
-    <h3 class="text-sm font-semibold text-blue-900 mt-3 mb-2">Linha do tempo dos documentos</h3>
-    <ol class="border-l-2 border-blue-200 ml-1">
-      <li *ngFor="let d of p.docs" class="pl-5 pb-4">
-        <p class="font-semibold text-gray-900">
-          <ng-container *ngTemplateOutlet="realce; context: { $implicit: nomeDoDocumento(d) }"></ng-container>
-          <ng-container *ngTemplateOutlet="pdf; context: { $implicit: d }"></ng-container>
-        </p>
-        <p class="text-xs text-gray-600">{{ data(d.Data) }} · {{ d.Tipo || 'Documento' }}<ng-container *ngIf="d.Unidade"> · {{ d.Unidade }}</ng-container><ng-container *ngIf="d.Sessao"> · {{ d.Sessao }}</ng-container></p>
-        <div class="mt-1"><ng-container *ngTemplateOutlet="desfechos; context: { $implicit: d.Desfechos }"></ng-container></div>
-        <p class="text-gray-700 mt-1"><ng-container *ngTemplateOutlet="realce; context: { $implicit: d.Resumo }"></ng-container></p>
-        <ul *ngIf="d.Pontos.length" class="list-disc pl-5 mt-1 text-gray-700">
-          <li *ngFor="let ponto of d.Pontos"><ng-container *ngTemplateOutlet="realce; context: { $implicit: ponto }"></ng-container></li>
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+      <section *ngFor="let s of d.secoes" class="rounded-md border p-3"
+               [ngClass]="s.destaque ? 'md:col-span-2 bg-amber-50 border-amber-200' : 'bg-white border-gray-200'">
+        <h3 class="text-sm font-semibold" [ngClass]="s.destaque ? 'text-amber-900' : 'text-blue-900'">{{ s.rotulo }}</h3>
+        <p *ngIf="s.texto" class="text-gray-700 mt-1"><ng-container *ngTemplateOutlet="realce; context: { $implicit: s.texto }"></ng-container></p>
+        <ul *ngIf="s.itens.length" class="list-disc pl-5 mt-1 text-gray-700">
+          <li *ngFor="let item of s.itens"><ng-container *ngTemplateOutlet="realce; context: { $implicit: item }"></ng-container></li>
         </ul>
-      </li>
-    </ol>
+      </section>
+    </div>
+    <p *ngIf="d.Tecnologias.length" class="text-gray-700 mt-3"><strong>Tecnologias:</strong>&ngsp;<span *ngFor="let t of d.Tecnologias" class="inline-block mr-1 mb-1 px-2 py-0.5 rounded-full text-xs bg-blue-50 text-blue-900 border border-blue-200">{{ t }}</span>
+    </p>
+    <p *ngIf="d.Temas.length" class="text-gray-700 mt-1"><strong>Temas:</strong>&ngsp;<span *ngFor="let t of d.Temas" class="inline-block mr-1 mb-1 px-2 py-0.5 rounded-full text-xs bg-purple-50 text-purple-800 border border-purple-200">{{ t }}</span>
+    </p>
+    <p class="text-gray-700 mt-1"><strong>Emissor:</strong> {{ d.Emissor }}</p>
   </div>
 </ng-template>
