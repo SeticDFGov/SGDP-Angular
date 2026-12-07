@@ -30,6 +30,15 @@
           <p id="dec-imp-fora-ajuda" class="text-xs text-gray-500 italic mt-1">Os arquivos listados nele ficam de fora da importação.</p>
         </div>
       </div>
+      <div class="flex items-start gap-2 mt-3">
+        <input id="dec-imp-atualizar" type="checkbox" [(ngModel)]="atualizarExistentes" [disabled]="enviandoAcervo"
+               aria-describedby="dec-imp-atualizar-ajuda" class="mt-1">
+        <div>
+          <label for="dec-imp-atualizar" class="text-sm font-medium text-gray-700">Atualizar os documentos que já existem</label>
+          <p id="dec-imp-atualizar-ajuda" class="text-xs text-gray-500 italic">Troca o resumo, a data e o resumo detalhado pelos do
+            arquivo quando mudaram. Use para reimportar uma versão nova do índice.</p>
+        </div>
+      </div>
       <button type="button" (click)="enviarAcervo()" [disabled]="enviandoAcervo"
               class="mt-3 inline-flex items-center gap-1 px-5 py-2 rounded-md bg-blue-600 text-white text-sm font-semibold hover:bg-blue-700 disabled:opacity-50">
         <span class="material-icons text-lg leading-none" aria-hidden="true">upload_file</span>{{ enviandoAcervo ? 'Importando...' : 'Importar o índice' }}
@@ -40,6 +49,7 @@
         <ul class="text-sm text-gray-700 list-disc pl-5">
           <li>{{ r.ProcessosCriados }} processos criados e {{ r.ProcessosExistentes }} que já existiam.</li>
           <li>{{ r.DocumentosCriados }} documentos criados e {{ r.DocumentosExistentes }} que já existiam.</li>
+          <li *ngIf="r.DocumentosAtualizados != null">{{ r.DocumentosAtualizados }} documentos atualizados.</li>
           <li>{{ r.ArquivosEsperados.length }} PDFs esperados no passo 2.</li>
         </ul>
         <details *ngIf="r.Avisos.length" class="mt-2">

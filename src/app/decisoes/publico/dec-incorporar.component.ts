@@ -35,7 +35,7 @@ import {
     </div>
     <p id="dec-inc-texto" class="text-sm text-gray-600 leading-relaxed mb-4">
       Cole o código no HTML da página do seu site. O índice aparece sem o cabeçalho do SGDP, com a busca, os
-      filtros, as duas vistas e os PDFs. O script é opcional: ele ajusta a altura do quadro ao conteúdo; sem ele, o
+      filtros e o resumo detalhado de cada decisão. O script é opcional: ele ajusta a altura do quadro ao conteúdo; sem ele, o
       quadro fica com 1.200 px de altura e rola por dentro.
     </p>
 

@@ -3,13 +3,7 @@ import { CommonModule, DOCUMENT, Location, isPlatformBrowser } from '@angular/co
 import { ActivatedRoute } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NotificationService } from '../../core/services/notification.service';
-import {
-  CategoriaDesfecho,
-  DecAcervoPublico,
-  DecDocumentoPublico,
-  DecProcessoPublico,
-  DecTermoPublico
-} from '../../../api/decisoes/interface';
+import { DecAcervoPublico, DecDecisaoPublica, DecDetalhe, DecTermoPublico } from '../../../api/decisoes/interface';
 import { DecPublicoService } from './dec-publico.service';
 import { DecEscolhaMultiplaComponent, OpcaoEscolha } from './dec-escolha-multipla.component';
 import { DecIncorporarComponent } from './dec-incorporar.component';
@@ -20,12 +14,11 @@ import {
   ChaveFiltro,
   FiltrosPagina,
   MENSAGEM_ALTURA,
-  Vista,
+  SECOES_DETALHE,
   copiarTexto,
   dataBr,
   filtrosDoHashAntigo,
   filtrosDosParametros,
-  mesPorExtenso,
   normalizar,
   parametrosDosFiltros,
   rotuloMes,
@@ -33,48 +26,29 @@ import {
   textoCsv
 } from './pagina-publica';
 
-interface DocumentoP extends DecDocumentoPublico {
-  /** "AAAA-MM" da data do documento (vazio sem data). */
+interface DecisaoP extends DecDecisaoPublica {
+  /** "AAAA-MM" da data da decisão (vazio sem data). */
   mes: string;
-}
-
-interface ProcessoP extends DecProcessoPublico {
-  docs: DocumentoP[];
-  /** Data do documento mais recente. */
-  ultimaData: string;
-  /** Todos os desfechos dos documentos, sem repetição. */
-  desfechos: string[];
-  /** Tudo o que a busca livre alcança, sem acento nem caixa. */
+  /** Tudo o que a busca livre alcança, sem acento nem caixa (o detalhe inclusive). */
   texto: string;
+  /** As seções do detalhe que têm conteúdo, na ordem da página. */
+  secoes: SecaoDetalhe[];
 }
 
-interface Resultado {
-  proc: ProcessoP;
-  /** Os documentos que passam pelo filtro de mês (todos, sem ele). */
-  docs: DocumentoP[];
+interface SecaoDetalhe {
+  rotulo: string;
+  texto: string | null;
+  itens: string[];
+  destaque: boolean;
 }
 
-interface GrupoMes {
-  mes: string;
-  titulo: string;
-  itens: { proc: ProcessoP; doc: DocumentoP }[];
-}
-
-/** A ordem padrão é a última movimentação (sem coluna própria); os cabeçalhos ordenam por órgão e objeto. */
-type Coluna = 'orgao' | 'objeto' | 'ultimaData';
+/** Os cabeçalhos ordenam por órgão, decisão (a data) e objeto; a ordem padrão é a decisão mais recente. */
+type Coluna = 'orgao' | 'data' | 'objeto';
 
 interface Chip {
   rotulo: string;
   tirar: () => void;
 }
-
-/** Cor de cada categoria de desfecho (classes literais; os temas as adaptam). */
-const COR_DESFECHO: Record<CategoriaDesfecho, string> = {
-  suspensao: 'bg-red-50 text-red-800 border-red-200',
-  favoravel: 'bg-green-50 text-green-800 border-green-200',
-  providencia: 'bg-amber-50 text-amber-800 border-amber-200',
-  neutro: 'bg-gray-50 text-gray-700 border-gray-300'
-};
 
 const ROTULO_FILTRO: Record<ChaveFiltro, string> = {
   area: 'Tecnologia',
@@ -85,24 +59,24 @@ const ROTULO_FILTRO: Record<ChaveFiltro, string> = {
 
 /**
  * Página pública das decisões e orientações em contratações de TIC (/decisoes-tic), aberta e
- * sem login. Substitui o índice estático da SGDI com as mesmas funções, no visual do painel
- * público da Supervisão Contínua:
+ * sem login, no visual do painel público da Supervisão Contínua. Desde 2026-12-07 (material do
+ * cliente) é uma linha por decisão:
  *
- * - números (processos, documentos, órgãos e com suspensão de certame) pelo que os filtros deixam;
- * - busca livre sem acento nem caixa, com o termo realçado;
- * - "Navegar por tecnologias/temas" (cartões com a descrição e a contagem);
- * - filtros encadeados (cada lista conta pelos outros filtros) com chips removíveis;
- * - duas vistas: a tabela-resumo por processo (só órgão, objeto e situação; o botão "Detalhar" abre
- *   o número do processo, os dados e a linha do tempo dos documentos com o PDF) e os documentos por mês;
- * - CSV com as colunas do índice antigo (menos o valor estimado) e o link da busca.
+ * - números (decisões e órgãos) pelo que a busca e os filtros deixam;
+ * - aviso "Sobre esta página": os resumos não substituem os originais, nos sites do TCDF, da PGDF
+ *   e do SINJ-DF;
+ * - busca livre sem acento nem caixa (também no resumo detalhado), com o termo realçado;
+ * - "Navegar por tecnologias e temas" (cartões com a descrição e a contagem);
+ * - filtros encadeados (tecnologia, tema, mês e emissor; cada lista conta pelos outros) com chips;
+ * - tabela Órgão, Decisão, Objeto e Resumo da decisão, com o botão "Ver resumo detalhado" que abre
+ *   as seis seções (contexto, análise técnica, relatório e voto, o que foi decidido, determinações e
+ *   lições, esta em destaque);
+ * - CSV com as seções e o link da busca.
  *
- * O valor estimado não aparece em lugar nenhum, e o número do processo só no detalhamento e no CSV
- * (pedido do usuário em 2026-12-04).
- *
- * Os filtros vão na query com os nomes do índice antigo (`q`, `vista`, `area`, `eixo`, `mes`,
- * `emissor`); o link antigo (no `#`) é traduzido para a query ao abrir. A lista só é pedida no
- * navegador: no servidor a página sai com o "Carregando". Em /decisoes-tic/incorporar é a mesma
- * página para outro site pôr num iframe.
+ * Sem número do processo, sem valor estimado e sem PDF em lugar nenhum (o servidor não os manda).
+ * Os filtros vão na query com os nomes do índice antigo (`q`, `area`, `eixo`, `mes`, `emissor`); o
+ * link antigo (no `#`) é traduzido para a query ao abrir. A lista só é pedida no navegador. Em
+ * /decisoes-tic/incorporar é a mesma página para outro site pôr num iframe.
  */
 @Component({
   selector: 'app-dec-publico',
@@ -126,21 +100,20 @@ export class DecPublicoComponent implements OnInit {
 
   readonly carregando = signal(true);
   readonly erro = signal(false);
-  readonly processos = signal<ProcessoP[]>([]);
+  readonly decisoes = signal<DecisaoP[]>([]);
   readonly vocabulario = signal<DecAcervoPublico['Vocabulario']>({ Tecnologias: [], Temas: [], Tipos: [], Emissores: [], Desfechos: [] });
   readonly atualizado = signal<string | null>(null);
 
   /** O que está no campo de busca (a busca vale 150 ms depois de parar de digitar). */
   readonly textoBusca = signal('');
   readonly q = signal('');
-  readonly vista = signal<Vista>('processos');
   readonly navegarPor = signal<'tecnologias' | 'temas'>('tecnologias');
   readonly area = signal<ReadonlySet<string>>(new Set<string>());
   readonly eixo = signal<ReadonlySet<string>>(new Set<string>());
   readonly mes = signal<ReadonlySet<string>>(new Set<string>());
   readonly emissor = signal<ReadonlySet<string>>(new Set<string>());
-  readonly ordem = signal<{ col: Coluna; asc: boolean }>({ col: 'ultimaData', asc: false });
-  readonly abertos = signal<ReadonlySet<string>>(new Set<string>());
+  readonly ordem = signal<{ col: Coluna; asc: boolean }>({ col: 'data', asc: false });
+  readonly abertos = signal<ReadonlySet<number>>(new Set<number>());
   readonly incorporarAberto = signal(false);
   readonly anuncio = signal('');
 
@@ -149,31 +122,18 @@ export class DecPublicoComponent implements OnInit {
 
   readonly termos = computed(() => termosDaBusca(this.q()));
 
-  /** Categoria e "conta como suspensão" de cada desfecho, pelo nome. */
-  private readonly desfechos = computed(() => {
-    const mapa = new Map<string, { categoria: CategoriaDesfecho; suspensao: boolean }>();
-    this.vocabulario().Desfechos.forEach(d => mapa.set(d.Nome, { categoria: d.Categoria ?? 'neutro', suspensao: !!d.ContaComoSuspensao }));
-    return mapa;
-  });
-
   readonly resultado = computed(() => this.filtrar(null));
-
-  readonly totalDocumentos = computed(() => this.processos().reduce((s, p) => s + p.docs.length, 0));
 
   readonly temFiltro = computed(() => !!this.q().trim() || CHAVES_FILTRO.some(k => this.selecao(k).size > 0));
 
   readonly numeros = computed(() => {
     const res = this.resultado();
-    const suspensao = this.desfechos();
-    const docs = res.reduce((s, r) => s + r.docs.length, 0);
-    const comSuspensao = res.filter(r => r.docs.some(d => d.Desfechos.some(x => suspensao.get(x)?.suspensao))).length;
     const filtro = this.temFiltro();
     const total = (n: number) => filtro ? `de ${this.inteiro.format(n)} no total` : 'no índice';
+    const orgaos = (lista: DecisaoP[]) => new Set(lista.map(d => d.Orgao)).size;
     return [
-      { rotulo: 'Processos', icone: 'folder_open', numero: res.length, contexto: total(this.processos().length) },
-      { rotulo: 'Documentos', icone: 'description', numero: docs, contexto: total(this.totalDocumentos()) },
-      { rotulo: 'Órgãos', icone: 'apartment', numero: new Set(res.map(r => r.proc.OrgaoSigla)).size, contexto: filtro ? 'nos filtros' : 'com decisões no índice' },
-      { rotulo: 'Com suspensão de certame', icone: 'block', numero: comSuspensao, contexto: 'processos com suspensão cautelar ou mantida' }
+      { rotulo: 'Decisões', icone: 'gavel', numero: res.length, contexto: total(this.decisoes().length) },
+      { rotulo: 'Órgãos', icone: 'apartment', numero: orgaos(res), contexto: total(orgaos(this.decisoes())) }
     ].map(c => ({ ...c, texto: this.inteiro.format(c.numero) }));
   });
 
@@ -203,43 +163,20 @@ export class DecPublicoComponent implements OnInit {
 
   readonly ordenados = computed(() => {
     const { col, asc } = this.ordem();
-    const chave = (r: Resultado): string | number => {
-      const p = r.proc;
-      switch (col) {
-        case 'orgao': return p.OrgaoSigla;
-        case 'objeto': return p.Objeto;
-        default: return p.ultimaData;
-      }
-    };
+    const chave = (d: DecisaoP): string => col === 'orgao' ? d.Orgao : col === 'objeto' ? d.Objeto : (d.Data ?? '');
     return [...this.resultado()].sort((a, b) => {
       const x = chave(a), y = chave(b);
-      const r = typeof x === 'number' && typeof y === 'number' ? x - y : String(x).localeCompare(String(y), 'pt-BR');
+      // Sem data fica no fim nos dois sentidos
+      if (col === 'data' && (!x || !y)) return x === y ? 0 : x ? -1 : 1;
+      const r = x.localeCompare(y, 'pt-BR');
       return asc ? r : -r;
     });
   });
 
-  readonly porMes = computed<GrupoMes[]>(() => {
-    const itens = this.resultado()
-      .flatMap(r => r.docs.map(doc => ({ proc: r.proc, doc })))
-      .sort((a, b) => (b.doc.Data ?? '').localeCompare(a.doc.Data ?? ''));
-    const grupos: GrupoMes[] = [];
-    for (const item of itens) {
-      const ultimo = grupos[grupos.length - 1];
-      if (ultimo && ultimo.mes === item.doc.mes) ultimo.itens.push(item);
-      else grupos.push({ mes: item.doc.mes, titulo: item.doc.mes ? maiuscula(mesPorExtenso(item.doc.mes)) : 'Sem data', itens: [item] });
-    }
-    return grupos;
-  });
-
-  readonly contagemTexto = computed(() => {
-    const res = this.resultado();
-    const docs = res.reduce((s, r) => s + r.docs.length, 0);
-    return `${this.plural(res.length, 'processo', 'processos')} · ${this.plural(docs, 'documento', 'documentos')}`;
-  });
+  readonly contagemTexto = computed(() => this.plural(this.resultado().length, 'decisão', 'decisões'));
 
   readonly filtrosAtuais = computed<FiltrosPagina>(() => ({
     q: this.q(),
-    vista: this.vista(),
     area: [...this.area()],
     eixo: [...this.eixo()],
     mes: [...this.mes()],
@@ -268,7 +205,7 @@ export class DecPublicoComponent implements OnInit {
       next: acervo => {
         this.vocabulario.set(acervo.Vocabulario);
         this.atualizado.set(acervo.Atualizado ?? null);
-        this.processos.set((acervo.Processos ?? []).map(p => this.preparar(p)));
+        this.decisoes.set((acervo.Decisoes ?? []).map(d => preparar(d)));
         this.carregando.set(false);
       },
       error: () => {
@@ -330,16 +267,11 @@ export class DecPublicoComponent implements OnInit {
     this.focar('[data-chip]', '#dec-pub-busca');
   }
 
-  mudarVista(vista: Vista): void {
-    this.vista.set(vista);
-    this.gravarNoEndereco();
-  }
-
   // ── Tabela ────────────────────────────────────────────────────────────────
 
   ordenarPor(col: Coluna): void {
     const atual = this.ordem();
-    this.ordem.set(atual.col === col ? { col, asc: !atual.asc } : { col, asc: col !== 'ultimaData' });
+    this.ordem.set(atual.col === col ? { col, asc: !atual.asc } : { col, asc: col !== 'data' });
   }
 
   ordenarPeloSeletor(valor: string): void {
@@ -357,55 +289,45 @@ export class DecPublicoComponent implements OnInit {
     return o.col !== col ? 'unfold_more' : o.asc ? 'arrow_upward' : 'arrow_downward';
   }
 
-  aberto(numero: string): boolean {
-    return this.abertos().has(numero);
+  aberto(id: number): boolean {
+    return this.abertos().has(id);
   }
 
-  alternarProcesso(numero: string): void {
-    this.abertos.set(alternado(this.abertos(), numero));
+  alternarDetalhe(id: number): void {
+    this.abertos.set(alternado(this.abertos(), id));
   }
 
-  /** Nome do botão "Detalhar" para o leitor de tela: começa pelo texto visível e diz qual processo abre. */
-  rotuloDetalhar(p: ProcessoP): string {
-    const objeto = p.Objeto.length > 90 ? p.Objeto.slice(0, 87).trimEnd() + '...' : p.Objeto;
-    return `Detalhar: ${p.OrgaoSigla}, ${objeto}`;
+  /** Nome do botão para o leitor de tela: começa pelo texto visível e diz qual decisão abre. */
+  rotuloDetalhar(d: DecisaoP): string {
+    return `Ver resumo detalhado: ${d.Orgao}, ${d.Decisao || d.Tipo || 'decisão'}`;
   }
 
-  porNumero(_: number, r: Resultado): string {
-    return r.proc.Numero;
+  porId(_: number, d: DecisaoP): number {
+    return d.Id;
   }
 
   // ── Exibição ──────────────────────────────────────────────────────────────
-
-  corDesfecho(nome: string): string {
-    return COR_DESFECHO[this.desfechos().get(nome)?.categoria ?? 'neutro'];
-  }
 
   data(iso: string | null | undefined): string {
     return dataBr(iso);
   }
 
-  enderecoPdf(id: number): string {
-    return this.servico.enderecoPdf(id);
-  }
-
-  nomeDoDocumento(d: DecDocumentoPublico): string {
-    return d.Numero || d.Tipo || d.NomeArquivo;
-  }
-
   // ── Ações ─────────────────────────────────────────────────────────────────
 
-  /** CSV com as colunas do índice antigo (sem o valor estimado), do que os filtros deixam (handler de clique). */
+  /** CSV das decisões que os filtros deixam, com as seis seções do detalhe (handler de clique). */
   exportarCsv(): void {
-    const linhas = this.resultado().flatMap(({ proc: p, docs }) => docs.map(d => [
-      p.Numero, p.Emissor, p.OrgaoSigla, p.Licitacao, p.Modalidade, p.Objeto, p.Relator,
-      p.Tecnologias.join('; '), p.Temas.join('; '), p.Situacao,
-      d.Numero, d.Tipo, d.Data, d.Desfechos.join('; '), d.Resumo, d.NomeArquivo
-    ]));
+    const linhas = this.ordenados().map(d => [
+      d.Orgao, d.Decisao, dataBr(d.Data), d.Objeto, d.Resumo,
+      ...SECOES_DETALHE.map(s => {
+        const v = d.Detalhe?.[s.chave];
+        return Array.isArray(v) ? v.join(' | ') : v ?? '';
+      }),
+      d.Tecnologias.join('; '), d.Temas.join('; ')
+    ]);
     const url = URL.createObjectURL(new Blob([textoCsv(linhas)], { type: 'text/csv;charset=utf-8' }));
     const link = this.documento.createElement('a');
     link.href = url;
-    link.download = 'decisoes-tcdf-tic.csv';
+    link.download = 'decisoes-tic.csv';
     link.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
     this.anunciar('CSV gerado.');
@@ -429,63 +351,34 @@ export class DecPublicoComponent implements OnInit {
     }
   }
 
-  private preparar(p: DecProcessoPublico): ProcessoP {
-    const docs: DocumentoP[] = [...(p.Documentos ?? [])]
-      .map(d => ({ ...d, Desfechos: d.Desfechos ?? [], Pontos: d.Pontos ?? [], mes: (d.Data ?? '').slice(0, 7) }))
-      .sort((a, b) => (a.Data ?? '').localeCompare(b.Data ?? ''));
-    const tecnologias = p.Tecnologias ?? [];
-    const temas = p.Temas ?? [];
-    const texto = normalizar([
-      p.Numero, p.OrgaoSigla, p.OrgaoNome, p.Licitacao, p.Objeto, p.Relator, p.Situacao, ...tecnologias, ...temas, p.Emissor,
-      ...docs.flatMap(d => [d.Numero, d.Tipo, d.Resumo, d.Unidade, d.NomeArquivo, ...d.Pontos])
-    ].filter(Boolean).join(' '));
-    return {
-      ...p,
-      Tecnologias: tecnologias,
-      Temas: temas,
-      docs,
-      ultimaData: docs.length ? docs[docs.length - 1].Data ?? '' : '',
-      desfechos: [...new Set(docs.flatMap(d => d.Desfechos))],
-      texto
-    };
-  }
-
-  /** Valores do filtro no processo (área, tema e emissor) ou nos documentos (mês). */
-  private valoresDoProcesso(k: ChaveFiltro, p: ProcessoP): string[] {
-    return k === 'area' ? p.Tecnologias : k === 'eixo' ? p.Temas : k === 'emissor' ? [p.Emissor] : [];
-  }
-
-  /** Os processos que passam pela busca e pelos filtros; `ignorar` deixa um filtro de fora (contagens encadeadas). */
-  private filtrar(ignorar: ChaveFiltro | null): Resultado[] {
-    const termos = this.termos();
-    const meses = ignorar === 'mes' ? new Set<string>() : this.mes();
-    const saida: Resultado[] = [];
-    for (const p of this.processos()) {
-      if (termos.length && !termos.every(t => p.texto.includes(t))) continue;
-      const passa = (['area', 'eixo', 'emissor'] as ChaveFiltro[])
-        .filter(k => k !== ignorar && this.selecao(k).size)
-        .every(k => this.valoresDoProcesso(k, p).some(v => this.selecao(k).has(v)));
-      if (!passa) continue;
-      const docs = meses.size ? p.docs.filter(d => meses.has(d.mes)) : p.docs;
-      if (!docs.length) continue;
-      saida.push({ proc: p, docs });
+  private valores(k: ChaveFiltro, d: DecisaoP): string[] {
+    switch (k) {
+      case 'area': return d.Tecnologias;
+      case 'eixo': return d.Temas;
+      case 'mes': return d.mes ? [d.mes] : [];
+      default: return [d.Emissor];
     }
-    return saida;
   }
 
-  /** Processos por valor do filtro, contados pelos outros filtros. */
+  /** As decisões que passam pela busca e pelos filtros; `ignorar` deixa um filtro de fora (contagens encadeadas). */
+  private filtrar(ignorar: ChaveFiltro | null): DecisaoP[] {
+    const termos = this.termos();
+    const ativos = CHAVES_FILTRO.filter(k => k !== ignorar && this.selecao(k).size);
+    return this.decisoes().filter(d =>
+      (!termos.length || termos.every(t => d.texto.includes(t)))
+      && ativos.every(k => this.valores(k, d).some(v => this.selecao(k).has(v))));
+  }
+
+  /** Decisões por valor do filtro, contadas pelos outros filtros. */
   private contar(k: ChaveFiltro): Map<string, number> {
     const contagem = new Map<string, number>();
-    for (const { proc, docs } of this.filtrar(k)) {
-      const valores = k === 'mes' ? [...new Set(docs.map(d => d.mes).filter(Boolean))] : this.valoresDoProcesso(k, proc);
-      valores.forEach(v => contagem.set(v, (contagem.get(v) ?? 0) + 1));
-    }
+    for (const d of this.filtrar(k)) this.valores(k, d).forEach(v => contagem.set(v, (contagem.get(v) ?? 0) + 1));
     return contagem;
   }
 
   private opcoes(k: ChaveFiltro): OpcaoEscolha[] {
     const existentes = new Set<string>();
-    this.processos().forEach(p => (k === 'mes' ? p.docs.map(d => d.mes) : this.valoresDoProcesso(k, p)).forEach(v => v && existentes.add(v)));
+    this.decisoes().forEach(d => this.valores(k, d).forEach(v => v && existentes.add(v)));
     this.selecao(k).forEach(v => existentes.add(v));
     const contagem = this.contar(k);
     const ordemVocabulario = k === 'area' ? this.vocabulario().Tecnologias.map(t => t.Nome)
@@ -503,11 +396,8 @@ export class DecPublicoComponent implements OnInit {
   }
 
   private depoisDoFiltro(): void {
-    const res = this.resultado();
-    const docs = res.reduce((s, r) => s + r.docs.length, 0);
-    this.anunciar(res.length
-      ? `${this.plural(res.length, 'processo encontrado', 'processos encontrados')}, ${this.plural(docs, 'documento', 'documentos')}.`
-      : 'Nenhum resultado com esses filtros.');
+    const n = this.resultado().length;
+    this.anunciar(n ? `${this.plural(n, 'decisão encontrada', 'decisões encontradas')}.` : 'Nenhuma decisão com esses filtros.');
     this.gravarNoEndereco();
   }
 
@@ -531,7 +421,6 @@ export class DecPublicoComponent implements OnInit {
     const f = filtrosDosParametros(parametros);
     this.textoBusca.set(f.q);
     this.q.set(f.q);
-    this.vista.set(f.vista);
     this.area.set(new Set(f.area));
     this.eixo.set(new Set(f.eixo));
     this.mes.set(new Set(f.mes));
@@ -572,8 +461,26 @@ export class DecPublicoComponent implements OnInit {
   }
 }
 
-function maiuscula(texto: string): string {
-  return texto.charAt(0).toUpperCase() + texto.slice(1);
+function preparar(d: DecDecisaoPublica): DecisaoP {
+  const tecnologias = d.Tecnologias ?? [];
+  const temas = d.Temas ?? [];
+  const secoes = secoesDoDetalhe(d.Detalhe);
+  const texto = normalizar([
+    d.Orgao, d.OrgaoNome, d.Decisao, d.Tipo, d.Objeto, d.Resumo, d.Emissor, ...tecnologias, ...temas,
+    ...secoes.flatMap(s => [s.texto, ...s.itens])
+  ].filter(Boolean).join(' '));
+  return { ...d, Tecnologias: tecnologias, Temas: temas, mes: (d.Data ?? '').slice(0, 7), texto, secoes };
+}
+
+/** As seções com conteúdo, na ordem da página (a análise técnica nula não aparece). */
+function secoesDoDetalhe(detalhe: DecDetalhe | null | undefined): SecaoDetalhe[] {
+  if (!detalhe) return [];
+  return SECOES_DETALHE.map(s => {
+    const v = detalhe[s.chave];
+    const itens = Array.isArray(v) ? v.filter(Boolean) : [];
+    const texto = Array.isArray(v) ? null : (v ?? '').trim() || null;
+    return { rotulo: s.rotulo, texto, itens, destaque: s.chave === 'Licoes' };
+  }).filter(s => s.texto || s.itens.length);
 }
 
 function alternado<T>(conjunto: ReadonlySet<T>, valor: T): Set<T> {

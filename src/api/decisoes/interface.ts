@@ -144,6 +144,8 @@ export interface DecDocumento extends DecDocumentoResumo {
   DesfechoIds: number[];
   Resumo: string | null;
   Pontos: string[];
+  /** Resumo detalhado da página pública (ausente na resposta antiga). */
+  Detalhe?: DecDetalhe | null;
   Sugestao: DecSugestaoIa | null;
   TermosForaDoVocabulario: string[];
   LeituraParcial: boolean;
@@ -159,6 +161,19 @@ export interface DecDocumento extends DecDocumentoResumo {
   PublicadoEm: string | null;
   /** Veio da importação do índice antigo: publicar não exige tipo nem data (a Resolução 433 não tem data). */
   Importado?: boolean;
+}
+
+/** Resumo detalhado de uma decisão: as seis seções da página pública. */
+export interface DecDetalhe {
+  Contexto: string | null;
+  /** O que a unidade técnica apontou (nulo quando não há). */
+  AnaliseTecnica: string | null;
+  RelatorioVoto: string | null;
+  DecisaoFinal: string | null;
+  /** Até 8. */
+  Determinacoes: string[];
+  /** Até 4. */
+  Licoes: string[];
 }
 
 export interface DecAjusteProcesso {
@@ -179,6 +194,8 @@ export interface DecDocumentoForm {
   DesfechoIds: number[];
   Resumo: string | null;
   Pontos: string[];
+  /** Resumo detalhado da página pública (nulo = não mexe; tudo vazio tira). */
+  Detalhe: DecDetalhe | null;
   /** Ajustes no processo ligado feitos na conferência (nulo = não mexe). */
   Processo: DecAjusteProcesso | null;
   /** Obrigatório true para publicar quando a IA apontou indício de sigilo. */
@@ -226,6 +243,8 @@ export interface DecImportacaoAcervo {
   ProcessosExistentes: number;
   DocumentosCriados: number;
   DocumentosExistentes: number;
+  /** Documentos existentes que receberam o resumo, o detalhe e a data do arquivo (com "atualizar"). */
+  DocumentosAtualizados?: number;
   Avisos: string[];
   ArquivosEsperados: string[];
 }
@@ -254,34 +273,25 @@ export interface DecDesfechoPublico {
   Ativo?: boolean;
 }
 
-export interface DecDocumentoPublico {
+/**
+ * Uma decisão na página pública (pedido de 2026-12-07): só os documentos de decisão, sem o número
+ * do processo, sem o valor estimado e sem o PDF. O servidor troca número de processo e valor em
+ * reais escritos nos textos.
+ */
+export interface DecDecisaoPublica {
   Id: number;
-  Tipo: string | null;
-  Numero: string | null;
-  Data: string | null;
-  Sessao: string | null;
-  Unidade: string | null;
-  Desfechos: string[];
-  Resumo: string | null;
-  Pontos: string[];
-  NomeArquivo: string;
-}
-
-export interface DecProcessoPublico {
-  Numero: string;
-  Emissor: string;
-  OrgaoSigla: string;
+  Orgao: string;
   OrgaoNome: string | null;
-  Licitacao: string | null;
-  Modalidade: string | null;
+  Emissor: string;
   Objeto: string;
-  // Sem o valor estimado: a página pública não o mostra em lugar nenhum e o servidor não o manda.
-  Relator: string | null;
+  Tipo: string | null;
+  /** O número da decisão ("Decisão nº 3398/2026"). */
+  Decisao: string | null;
+  Data: string | null;
+  Resumo: string | null;
   Tecnologias: string[];
   Temas: string[];
-  Situacao: string | null;
-  /** Do mais antigo ao mais novo. */
-  Documentos: DecDocumentoPublico[];
+  Detalhe: DecDetalhe | null;
 }
 
 export interface DecAcervoPublico {
@@ -294,5 +304,6 @@ export interface DecAcervoPublico {
     Emissores: string[];
     Desfechos: DecDesfechoPublico[];
   };
-  Processos: DecProcessoPublico[];
+  /** Da mais recente para a mais antiga (sem data no fim). */
+  Decisoes: DecDecisaoPublica[];
 }

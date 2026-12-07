@@ -20,9 +20,4 @@ export class DecPublicoService {
   acervo(): Observable<DecAcervoPublico> {
     return this.http.get<DecAcervoPublico>(`${this.apiUrl}/acervo`);
   }
-
-  /** Endereço do PDF público (só de documento publicado; despublicado responde 404). */
-  enderecoPdf(id: number): string {
-    return `${this.apiUrl}/documento/${id}/pdf`;
-  }
 }

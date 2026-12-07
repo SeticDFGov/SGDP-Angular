@@ -74,10 +74,11 @@ export class DecCadastrosService {
 
   // ── Importação do índice antigo (só admin do SGDP) ────────────────────────
 
-  importarAcervo(acervo: File, foraDoIndice: File | null): Observable<DecImportacaoAcervo> {
+  importarAcervo(acervo: File, foraDoIndice: File | null, atualizarExistentes = false): Observable<DecImportacaoAcervo> {
     const corpo = new FormData();
     corpo.append('acervo', acervo, acervo.name);
     if (foraDoIndice) corpo.append('foraDoIndice', foraDoIndice, foraDoIndice.name);
+    if (atualizarExistentes) corpo.append('atualizarExistentes', 'true');
     return this.http.post<DecImportacaoAcervo>(`${this.apiUrl}/importacao/acervo`, corpo, { headers: this.headers() });
   }
 

@@ -1,5 +1,6 @@
 import { Component, ElementRef, OnInit, PLATFORM_ID, ViewChild, inject, signal } from '@angular/core';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
 import { AuthService } from '../../auth/services/auth';
 import { NotificationService } from '../../core/services/notification.service';
@@ -36,7 +37,7 @@ const COR_RESULTADO: Record<ResultadoPdf['resultado'], string> = {
 @Component({
   selector: 'app-dec-importacao',
   standalone: true,
-  imports: [CommonModule, RouterModule],
+  imports: [CommonModule, FormsModule, RouterModule],
   templateUrl: './dec-importacao.component.html'
 })
 export class DecImportacaoComponent implements OnInit {
@@ -53,6 +54,7 @@ export class DecImportacaoComponent implements OnInit {
 
   acervo: File | null = null;
   foraDoIndice: File | null = null;
+  atualizarExistentes = false;
   erroAcervo: string | null = null;
   enviandoAcervo = false;
   resultadoAcervo: DecImportacaoAcervo | null = null;
@@ -124,7 +126,7 @@ export class DecImportacaoComponent implements OnInit {
     }
     if (this.erroAcervo || this.enviandoAcervo) return;
     this.enviandoAcervo = true;
-    this.servico.importarAcervo(this.acervo, this.foraDoIndice).subscribe({
+    this.servico.importarAcervo(this.acervo, this.foraDoIndice, this.atualizarExistentes).subscribe({
       next: r => {
         this.enviandoAcervo = false;
         this.resultadoAcervo = r;

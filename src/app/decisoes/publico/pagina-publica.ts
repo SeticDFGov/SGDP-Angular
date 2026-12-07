@@ -20,12 +20,9 @@ export const MENSAGEM_ALTURA = 'decisoesTicAltura';
 
 export type TemaIncorporado = '' | 'claro' | 'escuro' | 'alto-contraste';
 
-export type Vista = 'processos' | 'documentos';
-
 /** Filtros no endereço, com os mesmos nomes e valores do índice antigo (o nome do termo). */
 export interface FiltrosPagina {
   q: string;
-  vista: Vista;
   area: string[];
   eixo: string[];
   mes: string[];
@@ -36,19 +33,18 @@ export const CHAVES_FILTRO = ['area', 'eixo', 'mes', 'emissor'] as const;
 export type ChaveFiltro = typeof CHAVES_FILTRO[number];
 
 export function filtrosVazios(): FiltrosPagina {
-  return { q: '', vista: 'processos', area: [], eixo: [], mes: [], emissor: [] };
+  return { q: '', area: [], eixo: [], mes: [], emissor: [] };
 }
 
 export function temFiltro(f: FiltrosPagina | null | undefined): boolean {
   return !!f && (!!f.q.trim() || CHAVES_FILTRO.some(k => f[k].length > 0));
 }
 
-/** Parâmetros na ordem do índice antigo: `q`, `vista` (só a de documentos) e os filtros repetidos. */
-export function parametrosDosFiltros(f: FiltrosPagina | null | undefined, comVista = true): URLSearchParams {
+/** Parâmetros na ordem do índice antigo: `q` e os filtros repetidos. */
+export function parametrosDosFiltros(f: FiltrosPagina | null | undefined): URLSearchParams {
   const q = new URLSearchParams();
   if (!f) return q;
   if (f.q.trim()) q.set('q', f.q.trim());
-  if (comVista && f.vista !== 'processos') q.set('vista', f.vista);
   CHAVES_FILTRO.forEach(k => f[k].forEach(v => q.append(k, v)));
   return q;
 }
@@ -58,7 +54,6 @@ export function filtrosDosParametros(p: URLSearchParams): FiltrosPagina {
   const valores = (nome: string) => [...new Set(p.getAll(nome).map(v => v.trim()).filter(Boolean))];
   return {
     q: (p.get('q') ?? '').trim(),
-    vista: p.get('vista') === 'documentos' ? 'documentos' : 'processos',
     area: valores('area'),
     eixo: valores('eixo'),
     mes: valores('mes').filter(m => /^\d{4}-\d{2}$/.test(m)),
@@ -74,7 +69,7 @@ export function filtrosDoHashAntigo(hash: string): URLSearchParams | null {
   const texto = hash.replace(/^#/, '');
   if (!texto) return null;
   const p = new URLSearchParams(texto);
-  const conhecidas = ['q', 'vista', ...CHAVES_FILTRO];
+  const conhecidas = ['q', ...CHAVES_FILTRO];
   return [...p.keys()].some(k => conhecidas.includes(k)) ? p : null;
 }
 
@@ -190,8 +185,6 @@ export function partesRealce(texto: string | null | undefined, termos: readonly 
 // ── Datas ───────────────────────────────────────────────────────────────────
 
 const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
-const MESES_EXTENSO = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro',
-  'novembro', 'dezembro'];
 
 /** "2026-06" vira "jun/2026" (o rótulo do índice antigo). */
 export function rotuloMes(mes: string): string {
@@ -199,20 +192,24 @@ export function rotuloMes(mes: string): string {
   return MESES[+n - 1] ? `${MESES[+n - 1]}/${ano}` : mes;
 }
 
-/** "2026-06" vira "junho de 2026" (títulos da vista por mês). */
-export function mesPorExtenso(mes: string): string {
-  const [ano, n] = mes.split('-');
-  return MESES_EXTENSO[+n - 1] ? `${MESES_EXTENSO[+n - 1]} de ${ano}` : mes;
-}
-
 export function dataBr(iso: string | null | undefined): string {
   return iso ? iso.slice(0, 10).split('-').reverse().join('/') : 's/d';
 }
 
-// ── CSV (as colunas do índice antigo, menos o valor estimado, que a página não divulga) ──
+// ── Resumo detalhado e CSV (as colunas do material de 2026-12-07) ──
 
-export const CABECALHO_CSV = ['Processo', 'Emissor', 'Órgão', 'Licitação', 'Modalidade', 'Objeto', 'Relator/autor',
-  'Tecnologias', 'Temas', 'Situação', 'Documento', 'Tipo', 'Data', 'Desfechos', 'Resumo', 'Arquivo'];
+/** As seis seções do resumo detalhado, na ordem da página. A de lições fica em destaque. */
+export const SECOES_DETALHE = [
+  { chave: 'Contexto', rotulo: 'Contexto' },
+  { chave: 'AnaliseTecnica', rotulo: 'Análise da área técnica' },
+  { chave: 'RelatorioVoto', rotulo: 'Relatório e voto' },
+  { chave: 'DecisaoFinal', rotulo: 'O que foi decidido' },
+  { chave: 'Determinacoes', rotulo: 'Determinações e recomendações' },
+  { chave: 'Licoes', rotulo: 'Lições para quem planeja contratações de TIC' }
+] as const;
+
+export const CABECALHO_CSV = ['Órgão', 'Decisão', 'Data', 'Objeto', 'Resumo', ...SECOES_DETALHE.map(s => s.rotulo),
+  'Tecnologias', 'Temas'];
 
 /**
  * Texto que começa com `=`, `+`, `-`, `@`, tabulação ou retorno vira fórmula na planilha (injeção

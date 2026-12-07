@@ -7,6 +7,7 @@ import { Observable, forkJoin } from 'rxjs';
 import { NotificationService } from '../../core/services/notification.service';
 import { semCarregamento } from '../../core/carregamento/sem-carregamento';
 import {
+  DecDetalhe,
   DecDocumento,
   DecDocumentoForm,
   DecProcesso,
@@ -37,6 +38,57 @@ const MAX_PONTOS = 6;
 const INTERVALO_FILA_MS = 5000;
 const DOCUMENTO_SUMIU = 'Este documento não existe mais (pode ter sido excluído).';
 const TITULO = '#dec-conf-titulo';
+
+/** As seis seções do resumo detalhado, na ordem da página pública. `itens`: lista, um item por linha, com o máximo. */
+type ChaveDetalhe = 'Contexto' | 'AnaliseTecnica' | 'RelatorioVoto' | 'DecisaoFinal' | 'Determinacoes' | 'Licoes';
+interface CampoDetalhe {
+  chave: ChaveDetalhe;
+  rotulo: string;
+  ajuda: string;
+  maximo: number;
+  itens?: number;
+}
+const CAMPOS_DETALHE: CampoDetalhe[] = [
+  { chave: 'Contexto', rotulo: 'Contexto', ajuda: 'O certame e o que motivou o exame. Até 4.000 caracteres.', maximo: 4000 },
+  { chave: 'AnaliseTecnica', rotulo: 'Análise da área técnica', ajuda: 'O que a unidade técnica (ex.: DIFTI) apontou. Deixe em branco se não houver.', maximo: 4000 },
+  { chave: 'RelatorioVoto', rotulo: 'Relatório e voto', ajuda: 'Os fundamentos do relator.', maximo: 4000 },
+  { chave: 'DecisaoFinal', rotulo: 'O que foi decidido', ajuda: 'A decisão, com sessão, data e votação.', maximo: 4000 },
+  { chave: 'Determinacoes', rotulo: 'Determinações e recomendações', ajuda: 'Até 8 itens, um por linha.', maximo: 8 * 1001, itens: 8 },
+  { chave: 'Licoes', rotulo: 'Lições para quem planeja contratações de TIC', ajuda: 'De 2 a 4 lições práticas, uma por linha.', maximo: 4 * 1001, itens: 4 }
+];
+
+function detalheVazio(): Record<ChaveDetalhe, string> {
+  return { Contexto: '', AnaliseTecnica: '', RelatorioVoto: '', DecisaoFinal: '', Determinacoes: '', Licoes: '' };
+}
+
+function linhas(texto: string): string[] {
+  return texto.split('\n').map(x => x.trim()).filter(Boolean);
+}
+
+function detalheParaTexto(d: DecDetalhe | null | undefined): Record<ChaveDetalhe, string> {
+  if (!d) return detalheVazio();
+  return {
+    Contexto: d.Contexto ?? '',
+    AnaliseTecnica: d.AnaliseTecnica ?? '',
+    RelatorioVoto: d.RelatorioVoto ?? '',
+    DecisaoFinal: d.DecisaoFinal ?? '',
+    Determinacoes: (d.Determinacoes ?? []).join('\n'),
+    Licoes: (d.Licoes ?? []).join('\n')
+  };
+}
+
+/** Sempre um objeto: tudo vazio tira o detalhe no servidor. */
+function detalheDoTexto(t: Record<ChaveDetalhe, string>): DecDetalhe {
+  const opcional = (v: string) => v.trim() || null;
+  return {
+    Contexto: opcional(t.Contexto),
+    AnaliseTecnica: opcional(t.AnaliseTecnica),
+    RelatorioVoto: opcional(t.RelatorioVoto),
+    DecisaoFinal: opcional(t.DecisaoFinal),
+    Determinacoes: linhas(t.Determinacoes),
+    Licoes: linhas(t.Licoes)
+  };
+}
 
 /**
  * Conferência de um documento (/decisoes/documentos/:id): o PDF à esquerda (o blob autorizado
@@ -105,6 +157,9 @@ export class DecConferenciaComponent implements OnInit, AfterViewChecked {
   DesfechoIds: number[] = [];
   Resumo = '';
   Pontos: string[] = [];
+  /** O resumo detalhado como texto (as listas, um item por linha), pela chave do campo. */
+  detalheTexto: Record<ChaveDetalhe, string> = detalheVazio();
+  readonly camposDetalhe = CAMPOS_DETALHE;
   conferiIndicios = false;
 
   tentou = false;
@@ -239,6 +294,17 @@ export class DecConferenciaComponent implements OnInit, AfterViewChecked {
     }
     if (this.Resumo.length > 2000) p.push({ campo: '#dec-conf-resumo', texto: 'O resumo tem até 2.000 caracteres.' });
     if (this.Pontos.some(x => x.length > 500)) p.push({ campo: '#dec-conf-pontos', texto: 'Cada ponto tem até 500 caracteres.' });
+    for (const c of CAMPOS_DETALHE) {
+      const valor = this.detalheTexto[c.chave];
+      const campo = '#dec-conf-det-' + c.chave;
+      if (c.itens) {
+        const itens = linhas(valor);
+        if (itens.length > c.itens) p.push({ campo, texto: `${c.rotulo}: use até ${c.itens} itens.` });
+        if (itens.some(x => x.length > 1000)) p.push({ campo, texto: `${c.rotulo}: cada item tem até 1.000 caracteres.` });
+      } else if (valor.trim().length > 4000) {
+        p.push({ campo, texto: `${c.rotulo}: até 4.000 caracteres.` });
+      }
+    }
     return p;
   }
 
@@ -286,6 +352,10 @@ export class DecConferenciaComponent implements OnInit, AfterViewChecked {
   tirarPonto(i: number): void {
     this.Pontos = this.Pontos.filter((_, j) => j !== i);
     this.focoPendente = this.Pontos.length ? `#dec-conf-ponto-${Math.min(i, this.Pontos.length - 1)}` : '#dec-conf-acrescentar-ponto';
+  }
+
+  porChave(_: number, c: CampoDetalhe): string {
+    return c.chave;
   }
 
   porIndice(i: number): number {
@@ -425,6 +495,7 @@ export class DecConferenciaComponent implements OnInit, AfterViewChecked {
     this.DesfechoIds = lista(doc.DesfechoIds, s?.DesfechoIds);
     this.Resumo = salvo(doc.Resumo) ?? s?.Resumo ?? '';
     this.Pontos = lista(doc.Pontos, s?.Pontos).slice(0, MAX_PONTOS);
+    this.detalheTexto = detalheParaTexto(soSugestao ? null : doc.Detalhe);
     this.conferiIndicios = false;
 
     this.novoProcesso = {
@@ -481,6 +552,7 @@ export class DecConferenciaComponent implements OnInit, AfterViewChecked {
       DesfechoIds: this.DesfechoIds,
       Resumo: opcional(this.Resumo),
       Pontos: this.Pontos.map(x => x.trim()).filter(Boolean),
+      Detalhe: detalheDoTexto(this.detalheTexto),
       Processo: ajuste,
       ConferiIndiciosSigilo: this.conferiIndicios
     };
