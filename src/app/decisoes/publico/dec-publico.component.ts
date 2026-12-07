@@ -60,7 +60,8 @@ interface GrupoMes {
   itens: { proc: ProcessoP; doc: DocumentoP }[];
 }
 
-type Coluna = 'processo' | 'orgao' | 'objeto' | 'valor' | 'ultimaData' | 'desfechos' | 'tecnologias';
+/** A ordem padrão é a última movimentação (sem coluna própria); os cabeçalhos ordenam por órgão e objeto. */
+type Coluna = 'orgao' | 'objeto' | 'ultimaData';
 
 interface Chip {
   rotulo: string;
@@ -91,9 +92,12 @@ const ROTULO_FILTRO: Record<ChaveFiltro, string> = {
  * - busca livre sem acento nem caixa, com o termo realçado;
  * - "Navegar por tecnologias/temas" (cartões com a descrição e a contagem);
  * - filtros encadeados (cada lista conta pelos outros filtros) com chips removíveis;
- * - duas vistas: a tabela-resumo por processo (ordenável, a linha abre a situação, os dados e a
- *   linha do tempo dos documentos com o PDF) e os documentos por mês;
- * - CSV com as colunas do índice antigo e o link da busca.
+ * - duas vistas: a tabela-resumo por processo (só órgão, objeto e situação; o botão "Detalhar" abre
+ *   o número do processo, os dados e a linha do tempo dos documentos com o PDF) e os documentos por mês;
+ * - CSV com as colunas do índice antigo (menos o valor estimado) e o link da busca.
+ *
+ * O valor estimado não aparece em lugar nenhum, e o número do processo só no detalhamento e no CSV
+ * (pedido do usuário em 2026-12-04).
  *
  * Os filtros vão na query com os nomes do índice antigo (`q`, `vista`, `area`, `eixo`, `mes`,
  * `emissor`); o link antigo (no `#`) é traduzido para a query ao abrir. A lista só é pedida no
@@ -142,7 +146,6 @@ export class DecPublicoComponent implements OnInit {
 
   private tempoBusca: ReturnType<typeof setTimeout> | null = null;
   private readonly inteiro = new Intl.NumberFormat('pt-BR');
-  private readonly moeda = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 });
 
   readonly termos = computed(() => termosDaBusca(this.q()));
 
@@ -203,12 +206,8 @@ export class DecPublicoComponent implements OnInit {
     const chave = (r: Resultado): string | number => {
       const p = r.proc;
       switch (col) {
-        case 'processo': return p.Numero;
         case 'orgao': return p.OrgaoSigla;
         case 'objeto': return p.Objeto;
-        case 'valor': return p.ValorEstimado ?? -1;
-        case 'desfechos': return p.desfechos.join(', ');
-        case 'tecnologias': return p.Tecnologias.join(', ');
         default: return p.ultimaData;
       }
     };
@@ -340,7 +339,7 @@ export class DecPublicoComponent implements OnInit {
 
   ordenarPor(col: Coluna): void {
     const atual = this.ordem();
-    this.ordem.set(atual.col === col ? { col, asc: !atual.asc } : { col, asc: col !== 'ultimaData' && col !== 'valor' });
+    this.ordem.set(atual.col === col ? { col, asc: !atual.asc } : { col, asc: col !== 'ultimaData' });
   }
 
   ordenarPeloSeletor(valor: string): void {
@@ -366,10 +365,10 @@ export class DecPublicoComponent implements OnInit {
     this.abertos.set(alternado(this.abertos(), numero));
   }
 
-  /** Clique na linha abre ou fecha, salvo quando o clique foi num link ou botão de dentro. */
-  cliqueNaLinha(evento: MouseEvent, numero: string): void {
-    if ((evento.target as HTMLElement | null)?.closest('a, button')) return;
-    this.alternarProcesso(numero);
+  /** Nome do botão "Detalhar" para o leitor de tela: começa pelo texto visível e diz qual processo abre. */
+  rotuloDetalhar(p: ProcessoP): string {
+    const objeto = p.Objeto.length > 90 ? p.Objeto.slice(0, 87).trimEnd() + '...' : p.Objeto;
+    return `Detalhar: ${p.OrgaoSigla}, ${objeto}`;
   }
 
   porNumero(_: number, r: Resultado): string {
@@ -380,10 +379,6 @@ export class DecPublicoComponent implements OnInit {
 
   corDesfecho(nome: string): string {
     return COR_DESFECHO[this.desfechos().get(nome)?.categoria ?? 'neutro'];
-  }
-
-  valor(v: number | null): string {
-    return v == null ? '-' : this.moeda.format(v);
   }
 
   data(iso: string | null | undefined): string {
@@ -400,10 +395,10 @@ export class DecPublicoComponent implements OnInit {
 
   // ── Ações ─────────────────────────────────────────────────────────────────
 
-  /** CSV com as colunas do índice antigo, do que os filtros deixam (handler de clique). */
+  /** CSV com as colunas do índice antigo (sem o valor estimado), do que os filtros deixam (handler de clique). */
   exportarCsv(): void {
     const linhas = this.resultado().flatMap(({ proc: p, docs }) => docs.map(d => [
-      p.Numero, p.Emissor, p.OrgaoSigla, p.Licitacao, p.Modalidade, p.Objeto, p.ValorEstimado ?? '', p.Relator,
+      p.Numero, p.Emissor, p.OrgaoSigla, p.Licitacao, p.Modalidade, p.Objeto, p.Relator,
       p.Tecnologias.join('; '), p.Temas.join('; '), p.Situacao,
       d.Numero, d.Tipo, d.Data, d.Desfechos.join('; '), d.Resumo, d.NomeArquivo
     ]));

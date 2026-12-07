@@ -31,9 +31,9 @@
     </div>
 
     <div *ngIf="!incorporado" class="bg-blue-50 border border-blue-200 rounded-lg p-4 text-sm text-blue-950 leading-relaxed mb-5">
-      As decisões chegam à SGDI pelo art. 5º do Decreto nº 48.899/2026. Busque por palavra, número do processo, órgão ou
-      objeto, navegue por tecnologia ou tema e abra um processo para ver a situação, a linha do tempo dos documentos e o
-      PDF de cada um.
+      As decisões chegam à SGDI pelo art. 5º do Decreto nº 48.899/2026. Busque por palavra, órgão ou objeto, navegue por
+      tecnologia ou tema e use o botão Detalhar de cada linha para ver os dados do processo, a linha do tempo dos
+      documentos e o PDF de cada um.
     </div>
 
     <p *ngIf="carregando()" class="text-sm text-gray-600 text-center py-8">Carregando...</p>
@@ -65,15 +65,15 @@
         <label for="dec-pub-busca" class="block text-xs font-semibold text-gray-600 mb-1">Buscar</label>
         <div class="flex flex-col sm:flex-row gap-2">
           <input id="dec-pub-busca" type="search" autocomplete="off" [value]="textoBusca()" (input)="aoDigitar($any($event.target).value)"
-                 placeholder="Palavra, nº do processo, órgão, objeto (ex.: ICTI, storage, 90046)"
+                 placeholder="Palavra, órgão ou objeto (ex.: ICTI, storage)"
                  class="flex-1 min-w-0 px-3 py-2 border border-gray-300 rounded-md text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
           <button type="button" (click)="limparTudo()" [disabled]="!temFiltro()"
                   class="inline-flex items-center justify-center gap-1 px-4 py-2 border border-gray-300 rounded-md text-sm font-semibold text-gray-700 bg-white hover:bg-gray-50 disabled:opacity-50">
             <span class="material-icons text-lg leading-none" aria-hidden="true">close</span>Limpar filtros
           </button>
         </div>
-        <p class="text-xs text-gray-600 italic mt-1">A busca não diferencia acento nem maiúscula e procura no processo, no órgão, no
-          objeto, na situação, nos resumos, nos pontos, no número e no nome do arquivo.</p>
+        <p class="text-xs text-gray-600 italic mt-1">A busca não diferencia acento nem maiúscula e procura no órgão, no objeto, na
+          situação, nos dados do detalhamento, nos resumos, nos pontos e no nome do arquivo.</p>
       </section>
 
       <!-- Navegar por tecnologias ou temas: cada cartão escolhe ou tira o filtro -->
@@ -168,8 +168,6 @@
                 <option value="ultimaData-desc">Movimentação mais recente</option>
                 <option value="ultimaData-asc">Movimentação mais antiga</option>
                 <option value="orgao-asc">Órgão, de A a Z</option>
-                <option value="processo-asc">Processo, em ordem</option>
-                <option value="valor-desc">Maior valor estimado</option>
                 <option value="objeto-asc">Objeto, de A a Z</option>
               </select>
             </label>
@@ -181,17 +179,14 @@
           <button *ngIf="temFiltro()" type="button" (click)="limparTudo()" class="mt-2 text-blue-700 font-semibold hover:underline">Limpar os filtros</button>
         </div>
 
-        <!-- Vista 1: tabela-resumo por processo -->
+        <!-- Vista 1: tabela-resumo por processo. Só órgão, objeto e situação: o resto (número do processo
+             inclusive) fica no detalhamento, que só o botão "Detalhar" abre. Sem valor estimado em lugar nenhum. -->
         <ng-container *ngIf="resultado().length && vista() === 'processos'">
-          <!-- Telas largas: tabela; a linha (ou o número do processo) abre os detalhes -->
+          <!-- Telas largas: tabela; a ordem padrão é a última movimentação, a mais recente primeiro -->
           <div class="hidden md:block overflow-x-auto relative" tabindex="0" role="region" aria-label="Tabela-resumo por processo, com rolagem lateral">
             <table class="w-full text-sm" aria-describedby="dec-pub-titulo-resultado">
               <thead>
                 <tr class="bg-blue-50 text-blue-900 text-left text-xs">
-                  <th scope="col" class="px-3 py-2 whitespace-nowrap" [attr.aria-sort]="ariaSort('processo')">
-                    <button type="button" (click)="ordenarPor('processo')" class="inline-flex items-center gap-1 font-semibold">
-                      Processo<span class="material-icons text-base leading-none" aria-hidden="true">{{ seta('processo') }}</span></button>
-                  </th>
                   <th scope="col" class="px-3 py-2 whitespace-nowrap" [attr.aria-sort]="ariaSort('orgao')">
                     <button type="button" (click)="ordenarPor('orgao')" class="inline-flex items-center gap-1 font-semibold">
                       Órgão<span class="material-icons text-base leading-none" aria-hidden="true">{{ seta('orgao') }}</span></button>
@@ -200,52 +195,25 @@
                     <button type="button" (click)="ordenarPor('objeto')" class="inline-flex items-center gap-1 font-semibold">
                       Objeto<span class="material-icons text-base leading-none" aria-hidden="true">{{ seta('objeto') }}</span></button>
                   </th>
-                  <th scope="col" class="px-3 py-2 whitespace-nowrap text-right" [attr.aria-sort]="ariaSort('valor')">
-                    <button type="button" (click)="ordenarPor('valor')" class="inline-flex items-center gap-1 font-semibold">
-                      Valor estimado<span class="material-icons text-base leading-none" aria-hidden="true">{{ seta('valor') }}</span></button>
-                  </th>
-                  <th scope="col" class="px-3 py-2 whitespace-nowrap" [attr.aria-sort]="ariaSort('ultimaData')">
-                    <button type="button" (click)="ordenarPor('ultimaData')" class="inline-flex items-center gap-1 font-semibold">
-                      Última movimentação<span class="material-icons text-base leading-none" aria-hidden="true">{{ seta('ultimaData') }}</span></button>
-                  </th>
-                  <th scope="col" class="px-3 py-2 whitespace-nowrap" [attr.aria-sort]="ariaSort('desfechos')">
-                    <button type="button" (click)="ordenarPor('desfechos')" class="inline-flex items-center gap-1 font-semibold">
-                      Desfechos<span class="material-icons text-base leading-none" aria-hidden="true">{{ seta('desfechos') }}</span></button>
-                  </th>
-                  <th scope="col" class="px-3 py-2 whitespace-nowrap" [attr.aria-sort]="ariaSort('tecnologias')">
-                    <button type="button" (click)="ordenarPor('tecnologias')" class="inline-flex items-center gap-1 font-semibold">
-                      Tecnologias<span class="material-icons text-base leading-none" aria-hidden="true">{{ seta('tecnologias') }}</span></button>
-                  </th>
+                  <th scope="col" class="px-3 py-2 whitespace-nowrap font-semibold">Situação</th>
+                  <th scope="col" class="px-3 py-2 whitespace-nowrap font-semibold">Detalhes</th>
                 </tr>
               </thead>
               <tbody>
                 <ng-container *ngFor="let r of ordenados(); trackBy: porNumero; let i = index">
-                  <tr (click)="cliqueNaLinha($event, r.proc.Numero)" class="border-b border-gray-200 align-top cursor-pointer"
-                      [ngClass]="aberto(r.proc.Numero) ? 'bg-blue-50' : 'hover:bg-gray-50'">
+                  <tr class="border-b border-gray-200 align-top" [ngClass]="aberto(r.proc.Numero) ? 'bg-blue-50' : ''">
                     <td class="px-3 py-2 border-l-4" [ngClass]="aberto(r.proc.Numero) ? 'border-blue-600' : 'border-transparent'">
-                      <button type="button" (click)="alternarProcesso(r.proc.Numero)" [attr.aria-expanded]="aberto(r.proc.Numero)"
-                              [attr.aria-controls]="'dec-pub-det-' + i"
-                              class="inline-flex items-start gap-1 text-left font-mono text-xs font-semibold text-blue-700 underline">
-                        <span class="material-icons text-base leading-none" aria-hidden="true">{{ aberto(r.proc.Numero) ? 'expand_less' : 'expand_more' }}</span>
-                        <span class="whitespace-nowrap"><ng-container *ngTemplateOutlet="realce; context: { $implicit: r.proc.Numero }"></ng-container></span>
-                      </button>
-                      <span *ngIf="r.proc.Licitacao" class="block text-xs text-gray-600 mt-1">{{ r.proc.Licitacao }}</span>
+                      <span class="block font-semibold text-gray-900">{{ r.proc.OrgaoSigla }}</span>
+                      <span *ngIf="r.proc.OrgaoNome" class="block text-xs text-gray-600">{{ r.proc.OrgaoNome }}</span>
                     </td>
-                    <td class="px-3 py-2 font-semibold text-gray-900">{{ r.proc.OrgaoSigla }}</td>
                     <td class="px-3 py-2 text-gray-700"><ng-container *ngTemplateOutlet="realce; context: { $implicit: r.proc.Objeto }"></ng-container></td>
-                    <td class="px-3 py-2 text-right whitespace-nowrap text-gray-700">{{ valor(r.proc.ValorEstimado) }}</td>
-                    <td class="px-3 py-2 whitespace-nowrap text-gray-700">{{ data(r.proc.ultimaData) }}</td>
+                    <td class="px-3 py-2 text-gray-700"><ng-container *ngTemplateOutlet="realce; context: { $implicit: r.proc.Situacao || '-' }"></ng-container></td>
                     <td class="px-3 py-2">
-                      <ng-container *ngTemplateOutlet="desfechos; context: { $implicit: r.proc.desfechos }"></ng-container>
-                    </td>
-                    <td class="px-3 py-2">
-                      <span *ngFor="let t of r.proc.Tecnologias" class="inline-block mr-1 mb-1 px-2 py-0.5 rounded-full text-xs bg-blue-50 text-blue-900 border border-blue-200">{{ t }}</span>
-                      <span *ngIf="r.proc.Temas.length" class="inline-block mb-1 px-2 py-0.5 rounded-full text-xs bg-purple-50 text-purple-800 border border-purple-200"
-                            [title]="r.proc.Temas.join(' · ')">{{ r.proc.Temas.length }} {{ r.proc.Temas.length === 1 ? 'tema' : 'temas' }}</span>
+                      <ng-container *ngTemplateOutlet="botaoDetalhar; context: { $implicit: r.proc, alvo: 'dec-pub-det-' + i }"></ng-container>
                     </td>
                   </tr>
                   <tr *ngIf="aberto(r.proc.Numero)" [id]="'dec-pub-det-' + i" class="bg-gray-50 border-b border-gray-200">
-                    <td colspan="7" class="px-4 py-4">
+                    <td colspan="4" class="px-4 py-4">
                       <ng-container *ngTemplateOutlet="detalhe; context: { $implicit: r.proc }"></ng-container>
                     </td>
                   </tr>
@@ -254,21 +222,18 @@
             </table>
           </div>
 
-          <!-- Celular e quadro estreito: um bloco por processo -->
+          <!-- Celular e quadro estreito: um bloco por processo, com o mesmo botão -->
           <ul class="md:hidden border-t border-gray-200 text-sm">
             <li *ngFor="let r of ordenados(); trackBy: porNumero; let i = index" class="border-b border-gray-200">
-              <button type="button" (click)="alternarProcesso(r.proc.Numero)" [attr.aria-expanded]="aberto(r.proc.Numero)"
-                      [attr.aria-controls]="'dec-pub-cel-' + i"
-                      class="w-full text-left flex gap-2 py-3 pl-2 pr-1 border-l-4"
-                      [ngClass]="aberto(r.proc.Numero) ? 'bg-blue-50 border-blue-600' : 'border-transparent'">
-                <span class="material-icons text-base leading-none text-blue-700 mt-0.5" aria-hidden="true">{{ aberto(r.proc.Numero) ? 'expand_less' : 'expand_more' }}</span>
-                <span class="flex-1 min-w-0">
-                  <span class="block font-semibold text-gray-900">{{ r.proc.OrgaoSigla }} · <span class="font-mono text-xs break-all">{{ r.proc.Numero }}</span></span>
-                  <span class="block text-gray-700 mt-1"><ng-container *ngTemplateOutlet="realce; context: { $implicit: r.proc.Objeto }"></ng-container></span>
-                  <span class="block text-xs text-gray-600 mt-1">Última movimentação {{ data(r.proc.ultimaData) }} · Valor estimado {{ valor(r.proc.ValorEstimado) }}</span>
-                  <span class="block mt-1"><ng-container *ngTemplateOutlet="desfechos; context: { $implicit: r.proc.desfechos }"></ng-container></span>
-                </span>
-              </button>
+              <div class="py-3 pl-2 pr-1 border-l-4" [ngClass]="aberto(r.proc.Numero) ? 'bg-blue-50 border-blue-600' : 'border-transparent'">
+                <p class="font-semibold text-gray-900">{{ r.proc.OrgaoSigla }}</p>
+                <p *ngIf="r.proc.OrgaoNome" class="text-xs text-gray-600">{{ r.proc.OrgaoNome }}</p>
+                <p class="text-gray-700 mt-1"><ng-container *ngTemplateOutlet="realce; context: { $implicit: r.proc.Objeto }"></ng-container></p>
+                <p class="text-xs text-gray-600 mt-1"><strong>Situação:</strong>&ngsp;<ng-container *ngTemplateOutlet="realce; context: { $implicit: r.proc.Situacao || '-' }"></ng-container></p>
+                <div class="mt-2">
+                  <ng-container *ngTemplateOutlet="botaoDetalhar; context: { $implicit: r.proc, alvo: 'dec-pub-cel-' + i }"></ng-container>
+                </div>
+              </div>
               <div *ngIf="aberto(r.proc.Numero)" [id]="'dec-pub-cel-' + i" class="bg-gray-50 px-3 py-3">
                 <ng-container *ngTemplateOutlet="detalhe; context: { $implicit: r.proc }"></ng-container>
               </div>
@@ -288,7 +253,7 @@
                     <ng-container *ngTemplateOutlet="realce; context: { $implicit: nomeDoDocumento(it.doc) }"></ng-container> · {{ it.proc.OrgaoSigla }}
                     <ng-container *ngTemplateOutlet="pdf; context: { $implicit: it.doc }"></ng-container>
                   </p>
-                  <p class="text-xs text-gray-600 break-words">{{ it.doc.Tipo || 'Documento' }} · Proc. {{ it.proc.Numero }} · {{ it.proc.Licitacao || it.proc.Objeto }}</p>
+                  <p class="text-xs text-gray-600 break-words">{{ it.doc.Tipo || 'Documento' }} · {{ it.proc.Licitacao || it.proc.Objeto }}</p>
                   <div class="mt-1"><ng-container *ngTemplateOutlet="desfechos; context: { $implicit: it.doc.Desfechos }"></ng-container></div>
                   <p class="text-gray-700 mt-1"><ng-container *ngTemplateOutlet="realce; context: { $implicit: it.doc.Resumo }"></ng-container></p>
                 </div>
@@ -330,22 +295,33 @@
     <span class="material-icons text-base leading-none" aria-hidden="true">picture_as_pdf</span>PDF</a>
 </ng-template>
 
-<!-- Detalhes do processo: situação, dados e a linha do tempo dos documentos -->
+<!-- Botão que abre e fecha o detalhamento (o único jeito de abrir: a linha não é clicável) -->
+<ng-template #botaoDetalhar let-p let-alvo="alvo">
+  <button type="button" (click)="alternarProcesso(p.Numero)" [attr.aria-expanded]="aberto(p.Numero)" [attr.aria-controls]="alvo"
+          [attr.aria-label]="rotuloDetalhar(p)"
+          class="inline-flex items-center gap-1 px-3 py-1.5 border border-gray-300 rounded-md text-sm font-semibold text-blue-700 bg-white hover:bg-gray-50 whitespace-nowrap">
+    Detalhar<span class="material-icons text-base leading-none" aria-hidden="true">{{ aberto(p.Numero) ? 'expand_less' : 'expand_more' }}</span>
+  </button>
+</ng-template>
+
+<!-- Detalhamento do processo: número, dados, desfechos e a linha do tempo dos documentos -->
 <ng-template #detalhe let-p>
   <div class="text-sm">
-    <p class="bg-white border-l-4 border-blue-600 px-3 py-2 mb-3 text-gray-800">
-      <strong>Situação:</strong> <ng-container *ngTemplateOutlet="realce; context: { $implicit: p.Situacao || '-' }"></ng-container>
-    </p>
     <p class="text-gray-700 mb-1">
-      <strong>Órgão:</strong> {{ p.OrgaoNome || p.OrgaoSigla }} · <strong>Emissor:</strong> {{ p.Emissor }}
-      · <strong>Modalidade:</strong> {{ p.Modalidade || '-' }} · <strong>Relator ou autor:</strong> {{ p.Relator || '-' }}
+      <strong>Processo:</strong>&ngsp;<span class="font-mono text-xs break-all"><ng-container *ngTemplateOutlet="realce; context: { $implicit: p.Numero }"></ng-container></span>
     </p>
     <p *ngIf="p.Licitacao" class="text-gray-700 mb-1"><strong>Licitação:</strong> {{ p.Licitacao }}</p>
-    <p class="mb-3">
-      <span *ngFor="let t of p.Tecnologias" class="inline-block mr-1 mb-1 px-2 py-0.5 rounded-full text-xs bg-blue-50 text-blue-900 border border-blue-200">{{ t }}</span>
-      <span *ngFor="let t of p.Temas" class="inline-block mr-1 mb-1 px-2 py-0.5 rounded-full text-xs bg-purple-50 text-purple-800 border border-purple-200">{{ t }}</span>
+    <p class="text-gray-700 mb-1">
+      <strong>Modalidade:</strong> {{ p.Modalidade || '-' }} · <strong>Emissor:</strong> {{ p.Emissor }}
+      · <strong>Relator ou autor:</strong> {{ p.Relator || '-' }}
     </p>
-    <h3 class="text-sm font-semibold text-blue-900 mb-2">Linha do tempo dos documentos</h3>
+    <p *ngIf="p.Tecnologias.length" class="text-gray-700 mt-2"><strong>Tecnologias:</strong>&ngsp;<span *ngFor="let t of p.Tecnologias" class="inline-block mr-1 mb-1 px-2 py-0.5 rounded-full text-xs bg-blue-50 text-blue-900 border border-blue-200">{{ t }}</span>
+    </p>
+    <p *ngIf="p.Temas.length" class="text-gray-700 mt-1"><strong>Temas:</strong>&ngsp;<span *ngFor="let t of p.Temas" class="inline-block mr-1 mb-1 px-2 py-0.5 rounded-full text-xs bg-purple-50 text-purple-800 border border-purple-200">{{ t }}</span>
+    </p>
+    <p *ngIf="p.desfechos.length" class="text-gray-700 mt-1"><strong>Desfechos:</strong>&ngsp;<ng-container *ngTemplateOutlet="desfechos; context: { $implicit: p.desfechos }"></ng-container>
+    </p>
+    <h3 class="text-sm font-semibold text-blue-900 mt-3 mb-2">Linha do tempo dos documentos</h3>
     <ol class="border-l-2 border-blue-200 ml-1">
       <li *ngFor="let d of p.docs" class="pl-5 pb-4">
         <p class="font-semibold text-gray-900">
