@@ -3,7 +3,7 @@ import { CommonModule, DOCUMENT, Location, isPlatformBrowser } from '@angular/co
 import { ActivatedRoute } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NotificationService } from '../../core/services/notification.service';
-import { DecAcervoPublico, DecDecisaoPublica, DecDetalhe, DecTermoPublico } from '../../../api/decisoes/interface';
+import { DecAcervoPublico, DecDecisaoPublica, DecDetalhe, DecRecomendacaoPublica, DecTermoPublico } from '../../../api/decisoes/interface';
 import { DecPublicoService } from './dec-publico.service';
 import { DecEscolhaMultiplaComponent, OpcaoEscolha } from './dec-escolha-multipla.component';
 import { DecIncorporarComponent } from './dec-incorporar.component';
@@ -23,7 +23,8 @@ import {
   parametrosDosFiltros,
   rotuloMes,
   termosDaBusca,
-  textoCsv
+  textoCsv,
+  textoRecomendacoes
 } from './pagina-publica';
 
 interface DecisaoP extends DecDecisaoPublica {
@@ -33,6 +34,8 @@ interface DecisaoP extends DecDecisaoPublica {
   texto: string;
   /** As seções do detalhe que têm conteúdo, na ordem da página. */
   secoes: SecaoDetalhe[];
+  /** As mesmas seções repartidas nas duas colunas do resumo. */
+  colunas: SecaoDetalhe[][];
 }
 
 interface SecaoDetalhe {
@@ -66,11 +69,13 @@ const ROTULO_FILTRO: Record<ChaveFiltro, string> = {
  * - aviso "Sobre esta página": os resumos não substituem os originais, nos sites do TCDF, da PGDF
  *   e do SINJ-DF;
  * - busca livre sem acento nem caixa (também no resumo detalhado), com o termo realçado;
- * - "Navegar por tecnologias e temas" (cartões com a descrição e a contagem);
+ * - "Navegar por tecnologias e temas" (etiquetas de uma linha com a contagem; a descrição no hover);
  * - filtros encadeados (tecnologia, tema, mês e emissor; cada lista conta pelos outros) com chips;
- * - tabela Órgão, Decisão, Objeto e Resumo da decisão, com o botão "Ver resumo detalhado" que abre
+ * - tabela Órgão, Decisão, Objeto e Resumo da decisão, com o botão "Resumo" que abre
  *   as seis seções (contexto, análise técnica, relatório e voto, o que foi decidido, determinações e
  *   lições, esta em destaque);
+ * - "Copiar recomendações": a lista sem repetidas (dicionário que a IA mantém no servidor) das
+ *   decisões que os filtros deixam;
  * - CSV com as seções e o link da busca.
  *
  * Sem número do processo, sem valor estimado e sem PDF em lugar nenhum (o servidor não os manda).
@@ -82,7 +87,10 @@ const ROTULO_FILTRO: Record<ChaveFiltro, string> = {
   selector: 'app-dec-publico',
   standalone: true,
   imports: [CommonModule, DecEscolhaMultiplaComponent, DecIncorporarComponent, DecRealcePipe],
-  templateUrl: './dec-publico.component.html'
+  templateUrl: './dec-publico.component.html',
+  styles: [`
+    .bloco-resumo { flex: 1 0 auto; }
+  `]
 })
 export class DecPublicoComponent implements OnInit {
   private readonly servico = inject(DecPublicoService);
@@ -103,6 +111,8 @@ export class DecPublicoComponent implements OnInit {
   readonly decisoes = signal<DecisaoP[]>([]);
   readonly vocabulario = signal<DecAcervoPublico['Vocabulario']>({ Tecnologias: [], Temas: [], Tipos: [], Emissores: [], Desfechos: [] });
   readonly atualizado = signal<string | null>(null);
+  /** Recomendações sem repetidas (vazio enquanto não chegam ou se o servidor não as tem: o botão some). */
+  readonly recomendacoes = signal<DecRecomendacaoPublica[]>([]);
 
   /** O que está no campo de busca (a busca vale 150 ms depois de parar de digitar). */
   readonly textoBusca = signal('');
@@ -142,13 +152,20 @@ export class DecPublicoComponent implements OnInit {
   readonly opcoesMes = computed(() => this.opcoes('mes'));
   readonly opcoesEmissor = computed(() => this.opcoes('emissor'));
 
-  /** Os cartões de "Navegar por tecnologias/temas", com a descrição e a contagem pelos outros filtros. */
-  readonly cartoesTemas = computed(() => {
+  /** As recomendações que vêm de alguma das decisões que a busca e os filtros deixam. */
+  readonly recomendacoesDoFiltro = computed(() => {
+    const ids = new Set(this.resultado().map(d => d.Id));
+    return this.recomendacoes().filter(r => r.Decisoes.some(id => ids.has(id)));
+  });
+
+  /** As etiquetas de "Navegar por tecnologias/temas" com decisões (ou já escolhidas), contadas pelos outros filtros. */
+  readonly etiquetas = computed(() => {
     const chave: ChaveFiltro = this.navegarPor() === 'temas' ? 'eixo' : 'area';
     const termos: DecTermoPublico[] = chave === 'eixo' ? this.vocabulario().Temas : this.vocabulario().Tecnologias;
     const contagem = this.contar(chave);
     const escolhidos = this.selecao(chave);
-    return termos.map(t => ({ chave, nome: t.Nome, descricao: t.Descricao, quantidade: contagem.get(t.Nome) ?? 0, escolhido: escolhidos.has(t.Nome) }));
+    return termos.map(t => ({ chave, nome: t.Nome, descricao: t.Descricao, quantidade: contagem.get(t.Nome) ?? 0, escolhido: escolhidos.has(t.Nome) }))
+      .filter(t => t.quantidade || t.escolhido);
   });
 
   readonly chips = computed<Chip[]>(() => {
@@ -212,6 +229,10 @@ export class DecPublicoComponent implements OnInit {
         this.carregando.set(false);
         this.erro.set(true);
       }
+    });
+    this.servico.recomendacoes().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: r => this.recomendacoes.set(r.Itens ?? []),
+      error: () => this.recomendacoes.set([])
     });
   }
 
@@ -299,11 +320,15 @@ export class DecPublicoComponent implements OnInit {
 
   /** Nome do botão para o leitor de tela: começa pelo texto visível e diz qual decisão abre. */
   rotuloDetalhar(d: DecisaoP): string {
-    return `Ver resumo detalhado: ${d.Orgao}, ${d.Decisao || d.Tipo || 'decisão'}`;
+    return `Resumo: ${d.Orgao}, ${d.Decisao || d.Tipo || 'decisão'}`;
   }
 
   porId(_: number, d: DecisaoP): number {
     return d.Id;
+  }
+
+  porNome(_: number, t: { nome: string }): string {
+    return t.nome;
   }
 
   // ── Exibição ──────────────────────────────────────────────────────────────
@@ -331,6 +356,14 @@ export class DecPublicoComponent implements OnInit {
     link.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
     this.anunciar('CSV gerado.');
+  }
+
+  /** Copia as recomendações das decisões que os filtros deixam, por tema e sem repetidas. */
+  async copiarRecomendacoes(): Promise<void> {
+    const itens = this.recomendacoesDoFiltro();
+    if (await copiarTexto(textoRecomendacoes(itens, this.resumoFiltros())))
+      this.notificacoes.success(`${this.plural(itens.length, 'recomendação copiada', 'recomendações copiadas')}.`, 3000);
+    else this.notificacoes.warning('Não foi possível copiar as recomendações.');
   }
 
   async copiarLink(): Promise<void> {
@@ -469,7 +502,7 @@ function preparar(d: DecDecisaoPublica): DecisaoP {
     d.Orgao, d.OrgaoNome, d.Decisao, d.Tipo, d.Objeto, d.Resumo, d.Emissor, ...tecnologias, ...temas,
     ...secoes.flatMap(s => [s.texto, ...s.itens])
   ].filter(Boolean).join(' '));
-  return { ...d, Tecnologias: tecnologias, Temas: temas, mes: (d.Data ?? '').slice(0, 7), texto, secoes };
+  return { ...d, Tecnologias: tecnologias, Temas: temas, mes: (d.Data ?? '').slice(0, 7), texto, secoes, colunas: colunasEquilibradas(secoes) };
 }
 
 /** As seções com conteúdo, na ordem da página (a análise técnica nula não aparece). */
@@ -481,6 +514,21 @@ function secoesDoDetalhe(detalhe: DecDetalhe | null | undefined): SecaoDetalhe[]
     const texto = Array.isArray(v) ? null : (v ?? '').trim() || null;
     return { rotulo: s.rotulo, texto, itens, destaque: s.chave === 'Licoes' };
   }).filter(s => s.texto || s.itens.length);
+}
+
+/** Corta a lista no ponto em que as duas colunas ficam mais parecidas (a ordem de leitura não muda). */
+function colunasEquilibradas(secoes: SecaoDetalhe[]): SecaoDetalhe[][] {
+  if (secoes.length < 2) return [secoes];
+  // Altura estimada em linhas: o título e a borda, mais o texto
+  const linhas = secoes.map(s => 3 + [s.texto ?? '', ...s.itens].reduce((n, t) => n + Math.ceil(t.length / 65), 0));
+  const total = linhas.reduce((a, b) => a + b, 0);
+  let corte = 1, menor = Infinity, soma = 0;
+  for (let i = 1; i < secoes.length; i++) {
+    soma += linhas[i - 1];
+    const diferenca = Math.abs(total - 2 * soma);
+    if (diferenca < menor) { menor = diferenca; corte = i; }
+  }
+  return [secoes.slice(0, corte), secoes.slice(corte)];
 }
 
 function alternado<T>(conjunto: ReadonlySet<T>, valor: T): Set<T> {

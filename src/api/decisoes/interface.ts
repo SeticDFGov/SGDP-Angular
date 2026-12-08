@@ -133,6 +133,8 @@ export interface DecSugestaoIa {
   Resumo: string | null;
   Pontos: string[];
   IndiciosSigilo: string[];
+  /** Resumo detalhado (ausente nas leituras antigas). */
+  Detalhe?: DecDetalhe | null;
 }
 
 export interface DecDocumento extends DecDocumentoResumo {
@@ -161,6 +163,20 @@ export interface DecDocumento extends DecDocumentoResumo {
   PublicadoEm: string | null;
   /** Veio da importação do índice antigo: publicar não exige tipo nem data (a Resolução 433 não tem data). */
   Importado?: boolean;
+}
+
+/** Recomendações e lições das decisões publicadas, sem as repetidas (dicionário feito pela IA no servidor). */
+export interface DecRecomendacoesPublicas {
+  Itens: DecRecomendacaoPublica[];
+  /** Textos publicados que a IA ainda não tratou. */
+  Pendentes: number;
+}
+
+export interface DecRecomendacaoPublica {
+  Texto: string;
+  Tema: string | null;
+  /** Ids das decisões de onde ela vem. */
+  Decisoes: number[];
 }
 
 /** Resumo detalhado de uma decisão: as seis seções da página pública. */

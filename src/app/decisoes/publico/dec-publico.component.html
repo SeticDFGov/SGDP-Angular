@@ -83,14 +83,14 @@
           </button>
         </div>
         <p class="text-xs text-gray-600 italic mt-1">A busca não diferencia acento nem maiúscula e procura em todos os campos,
-          inclusive no resumo detalhado.</p>
+          inclusive no resumo de cada decisão.</p>
       </section>
 
-      <!-- Navegar por tecnologias ou temas: cada cartão escolhe ou tira o filtro -->
+      <!-- Navegar por tecnologias ou temas: uma etiqueta de uma linha por termo; o clique escolhe ou tira o filtro -->
       <section aria-labelledby="dec-pub-titulo-navegar" class="bg-white rounded-lg p-4 mb-5" [ngClass]="incorporado ? 'border border-gray-200' : 'shadow'">
         <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
           <h2 id="dec-pub-titulo-navegar" class="text-base font-semibold text-blue-900">Navegar por tecnologias e temas</h2>
-          <div class="inline-flex rounded-md border border-gray-300 overflow-hidden" role="group" aria-label="Mostrar os cartões de">
+          <div class="inline-flex rounded-md border border-gray-300 overflow-hidden" role="group" aria-label="Mostrar a lista de">
             <button type="button" (click)="navegarPor.set('tecnologias')" [attr.aria-pressed]="navegarPor() === 'tecnologias'"
                     class="px-3 py-1.5 text-sm font-semibold"
                     [ngClass]="navegarPor() === 'tecnologias' ? 'bg-blue-900 text-white' : 'bg-white text-gray-700 hover:bg-gray-50'">Tecnologias</button>
@@ -99,16 +99,13 @@
                     [ngClass]="navegarPor() === 'temas' ? 'bg-blue-900 text-white' : 'bg-white text-gray-700 hover:bg-gray-50'">Temas</button>
           </div>
         </div>
-        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2">
-          <button *ngFor="let t of cartoesTemas()" type="button" (click)="alternar(t.chave, t.nome)" [attr.aria-pressed]="t.escolhido"
-                  class="text-left rounded-md border px-3 py-2"
-                  [ngClass]="t.escolhido ? 'border-blue-600 bg-blue-50' : 'border-gray-200 bg-white hover:bg-gray-50'">
-            <span class="flex items-start justify-between gap-2">
-              <span class="text-sm font-semibold text-gray-900">{{ t.nome }}</span>
-              <span class="shrink-0 px-2 rounded-full text-xs font-semibold tabular-nums"
-                    [ngClass]="t.quantidade ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-700'">{{ t.quantidade }}<span class="sr-only"> {{ t.quantidade === 1 ? 'decisão' : 'decisões' }}</span></span>
-            </span>
-            <span *ngIf="t.descricao" class="block text-xs text-gray-600 mt-1">{{ t.descricao }}</span>
+        <div class="flex flex-wrap gap-2">
+          <button *ngFor="let t of etiquetas(); trackBy: porNome" type="button" (click)="alternar(t.chave, t.nome)" [attr.aria-pressed]="t.escolhido" [title]="t.descricao || ''"
+                  class="inline-flex items-center gap-2 rounded-full border px-3 py-1 text-sm text-left"
+                  [ngClass]="t.escolhido ? 'border-blue-900 bg-blue-900 text-white' : 'border-gray-300 bg-white text-gray-900 hover:bg-gray-50'">
+            {{ t.nome }}
+            <span class="shrink-0 px-2 rounded-full text-xs font-semibold tabular-nums"
+                  [ngClass]="t.escolhido ? 'bg-white text-blue-900' : 'bg-blue-600 text-white'">{{ t.quantidade }}<span class="sr-only"> {{ t.quantidade === 1 ? 'decisão' : 'decisões' }}</span></span>
           </button>
         </div>
       </section>
@@ -151,6 +148,11 @@
           <div class="flex flex-col items-start md:items-end gap-2">
             <p class="text-sm text-gray-600">{{ contagemTexto() }}</p>
             <div class="flex flex-wrap gap-2">
+              <button *ngIf="recomendacoes().length" type="button" (click)="copiarRecomendacoes()" [disabled]="!recomendacoesDoFiltro().length"
+                      title="Copia a lista de recomendações e lições das decisões abaixo, sem as repetidas"
+                      class="inline-flex items-center gap-1 px-3 py-1.5 border border-gray-300 rounded-md text-sm font-semibold text-gray-700 bg-white hover:bg-gray-50 disabled:opacity-50">
+                <span class="material-icons text-lg leading-none" aria-hidden="true">content_copy</span>Copiar recomendações ({{ recomendacoesDoFiltro().length }})
+              </button>
               <button type="button" (click)="exportarCsv()" [disabled]="!resultado().length"
                       class="inline-flex items-center gap-1 px-3 py-1.5 border border-gray-300 rounded-md text-sm font-semibold text-gray-700 bg-white hover:bg-gray-50 disabled:opacity-50">
                 <span class="material-icons text-lg leading-none" aria-hidden="true">download</span>Exportar CSV
@@ -270,27 +272,29 @@
 <!-- Texto com os termos da busca realçados (sem innerHTML) -->
 <ng-template #realce let-texto><ng-container *ngFor="let parte of (texto | decRealce: termos())"><mark *ngIf="parte.realce">{{ parte.texto }}</mark><ng-container *ngIf="!parte.realce">{{ parte.texto }}</ng-container></ng-container></ng-template>
 
-<!-- Botão que abre e fecha o resumo detalhado (a linha não é clicável) -->
+<!-- Botão que abre e fecha o resumo (a linha não é clicável) -->
 <ng-template #botaoDetalhar let-d let-alvo="alvo">
   <button type="button" (click)="alternarDetalhe(d.Id)" [attr.aria-expanded]="aberto(d.Id)" [attr.aria-controls]="alvo"
           [attr.aria-label]="rotuloDetalhar(d)"
-          class="inline-flex items-center gap-1 px-3 py-1.5 border border-gray-300 rounded-md text-sm font-semibold text-blue-700 bg-white hover:bg-gray-50 whitespace-nowrap">
-    {{ aberto(d.Id) ? 'Fechar o resumo detalhado' : 'Ver resumo detalhado' }}<span class="material-icons text-base leading-none" aria-hidden="true">{{ aberto(d.Id) ? 'expand_less' : 'expand_more' }}</span>
+          class="inline-flex items-center gap-1 text-sm font-semibold text-blue-700 hover:underline whitespace-nowrap">
+    Resumo<span class="material-icons text-base leading-none" aria-hidden="true">{{ aberto(d.Id) ? 'expand_less' : 'expand_more' }}</span>
   </button>
 </ng-template>
 
-<!-- Resumo detalhado: as seis seções em grade, com as lições em destaque -->
+<!-- Resumo: as seções em duas colunas equilibradas; os blocos crescem para as duas acabarem juntas -->
 <ng-template #detalhe let-d>
   <div class="text-sm">
     <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-      <section *ngFor="let s of d.secoes" class="rounded-md border p-3"
-               [ngClass]="s.destaque ? 'md:col-span-2 bg-amber-50 border-amber-200' : 'bg-white border-gray-200'">
+      <div *ngFor="let coluna of d.colunas" class="flex flex-col gap-3">
+      <section *ngFor="let s of coluna" class="bloco-resumo rounded-md border p-3"
+               [ngClass]="s.destaque ? 'bg-amber-50 border-amber-200' : 'bg-white border-gray-200'">
         <h3 class="text-sm font-semibold" [ngClass]="s.destaque ? 'text-amber-900' : 'text-blue-900'">{{ s.rotulo }}</h3>
         <p *ngIf="s.texto" class="text-gray-700 mt-1"><ng-container *ngTemplateOutlet="realce; context: { $implicit: s.texto }"></ng-container></p>
         <ul *ngIf="s.itens.length" class="list-disc pl-5 mt-1 text-gray-700">
           <li *ngFor="let item of s.itens"><ng-container *ngTemplateOutlet="realce; context: { $implicit: item }"></ng-container></li>
         </ul>
       </section>
+      </div>
     </div>
     <p *ngIf="d.Tecnologias.length" class="text-gray-700 mt-3"><strong>Tecnologias:</strong>&ngsp;<span *ngFor="let t of d.Tecnologias" class="inline-block mr-1 mb-1 px-2 py-0.5 rounded-full text-xs bg-blue-50 text-blue-900 border border-blue-200">{{ t }}</span>
     </p>

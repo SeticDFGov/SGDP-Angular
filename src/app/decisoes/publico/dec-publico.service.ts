@@ -2,7 +2,7 @@ import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { SERVICE_API_URL } from '../../../api/consts';
-import { DecAcervoPublico } from '../../../api/decisoes/interface';
+import { DecAcervoPublico, DecRecomendacoesPublicas } from '../../../api/decisoes/interface';
 
 /**
  * Página pública das decisões e orientações de TIC. Como o painel público da Supervisão,
@@ -19,5 +19,9 @@ export class DecPublicoService {
 
   acervo(): Observable<DecAcervoPublico> {
     return this.http.get<DecAcervoPublico>(`${this.apiUrl}/acervo`);
+  }
+
+  recomendacoes(): Observable<DecRecomendacoesPublicas> {
+    return this.http.get<DecRecomendacoesPublicas>(`${this.apiUrl}/recomendacoes`);
   }
 }
