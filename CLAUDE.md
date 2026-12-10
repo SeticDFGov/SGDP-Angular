@@ -305,6 +305,13 @@ Pedido em `../decisoes-tic/PEDIDO-ALTERACAO.md` (material do cliente em `../deci
 - **Importação**: caixa "Atualizar os documentos que já existem" (`atualizarExistentes` no multipart, só quando marcada) e a linha `DocumentosAtualizados` no resultado. A importação passou a usar o FormsModule.
 - Build: sem warning do Angular, Initial total 516,08 kB, nenhuma classe inédita (conferido contra a main).
 
+### Recomendações e ajustes da página pública (2026-12-08, vale sobre o que está acima)
+
+- O botão da linha é só "Resumo", sem borda. Os cartões de tecnologias e temas viraram etiquetas de uma linha (só as que têm decisões; a descrição no hover).
+- **Resumo em duas colunas** (`colunasEquilibradas`): corta as seções onde as colunas ficam mais parecidas, e os blocos crescem para as duas acabarem juntas.
+- **"Copiar recomendações (N)"**: a lista sem repetidas de `GET api/decisoes/publico/recomendacoes`, só das decisões que os filtros deixam, por tema (`textoRecomendacoes`). Sem a rota (antes da migration) o botão some.
+- **Conferência**: o "Resumo detalhado" já vem com a sugestão da IA (`DecSugestaoIa.Detalhe`).
+
 ## Isolamento entre módulos, tela inicial e trilha do PGIA (rodada de 2026-09-21)
 
 Pedido do usuário:

@@ -495,7 +495,7 @@ export class DecConferenciaComponent implements OnInit, AfterViewChecked {
     this.DesfechoIds = lista(doc.DesfechoIds, s?.DesfechoIds);
     this.Resumo = salvo(doc.Resumo) ?? s?.Resumo ?? '';
     this.Pontos = lista(doc.Pontos, s?.Pontos).slice(0, MAX_PONTOS);
-    this.detalheTexto = detalheParaTexto(soSugestao ? null : doc.Detalhe);
+    this.detalheTexto = detalheParaTexto(soSugestao ? doc.Sugestao?.Detalhe : doc.Detalhe);
     this.conferiIndicios = false;
 
     this.novoProcesso = {

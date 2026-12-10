@@ -225,3 +225,16 @@ export function textoCsv(linhas: (string | number | null | undefined)[][]): stri
     .map(l => l.map(c => `"${celulaSegura(c).replace(/"/g, '""')}"`).join(';'))
     .join('\r\n');
 }
+
+/** As recomendações em texto para colar: um título por tema (na ordem que o servidor manda) e um item por linha. */
+export function textoRecomendacoes(itens: readonly { Texto: string; Tema: string | null }[], filtros: string): string {
+  const porTema = new Map<string, string[]>();
+  itens.forEach(i => {
+    const tema = i.Tema ?? 'Outras recomendações';
+    porTema.set(tema, [...(porTema.get(tema) ?? []), `- ${i.Texto}`]);
+  });
+  return [
+    'Recomendações e lições para contratações de TIC' + (filtros ? `\nFiltros: ${filtros}` : ''),
+    ...[...porTema].map(([tema, linhas]) => [tema, ...linhas].join('\n'))
+  ].join('\n\n');
+}
