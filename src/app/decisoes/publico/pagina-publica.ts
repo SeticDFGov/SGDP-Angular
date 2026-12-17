@@ -27,13 +27,14 @@ export interface FiltrosPagina {
   eixo: string[];
   mes: string[];
   emissor: string[];
+  tipo: string[];
 }
 
-export const CHAVES_FILTRO = ['area', 'eixo', 'mes', 'emissor'] as const;
+export const CHAVES_FILTRO = ['area', 'eixo', 'mes', 'emissor', 'tipo'] as const;
 export type ChaveFiltro = typeof CHAVES_FILTRO[number];
 
 export function filtrosVazios(): FiltrosPagina {
-  return { q: '', area: [], eixo: [], mes: [], emissor: [] };
+  return { q: '', area: [], eixo: [], mes: [], emissor: [], tipo: [] };
 }
 
 export function temFiltro(f: FiltrosPagina | null | undefined): boolean {
@@ -57,7 +58,8 @@ export function filtrosDosParametros(p: URLSearchParams): FiltrosPagina {
     area: valores('area'),
     eixo: valores('eixo'),
     mes: valores('mes').filter(m => /^\d{4}-\d{2}$/.test(m)),
-    emissor: valores('emissor')
+    emissor: valores('emissor'),
+    tipo: valores('tipo')
   };
 }
 
@@ -208,7 +210,7 @@ export const SECOES_DETALHE = [
   { chave: 'Licoes', rotulo: 'Lições para quem planeja contratações de TIC' }
 ] as const;
 
-export const CABECALHO_CSV = ['Órgão', 'Decisão', 'Data', 'Objeto', 'Resumo', ...SECOES_DETALHE.map(s => s.rotulo),
+export const CABECALHO_CSV = ['Órgão', 'Documento', 'Data', 'Objeto', 'Resumo', ...SECOES_DETALHE.map(s => s.rotulo),
   'Tecnologias', 'Temas'];
 
 /**

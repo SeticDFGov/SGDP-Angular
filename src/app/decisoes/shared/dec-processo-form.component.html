@@ -19,6 +19,7 @@
       <option [ngValue]="null" disabled>Escolha o emissor</option>
       <option *ngFor="let e of emissores" [ngValue]="e.Id">{{ e.Nome }}</option>
     </select>
+    <app-dec-novo-termo lista="emissores" [existentes]="vocabulario.Emissores" [idBase]="idBase" [sugestao]="emissorSugerido" (criado)="emissorCriado($event)"></app-dec-novo-termo>
     <p *ngIf="problemas['EmissorId']" [id]="id('emissor-erro')" class="text-xs text-red-700 mt-1">{{ problemas['EmissorId'] }}</p>
   </div>
   <div>
