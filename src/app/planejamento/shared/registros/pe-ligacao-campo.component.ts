@@ -76,6 +76,8 @@ export class PeLigacaoCampoComponent implements OnChanges, OnDestroy {
   /** Nome da seção ligada ou do catálogo. */
   alvo = '';
   busca = '';
+  /** A ajuda à vista (fica em dica, escondida da tela até o botão abrir). */
+  ajudaAberta = false;
   private carga?: Subscription;
   private carregado = '';
 

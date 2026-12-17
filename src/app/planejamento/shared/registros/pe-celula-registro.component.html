@@ -1,0 +1,120 @@
+<div [attr.data-erro]="erro ? 'sim' : null">
+
+  <!-- Texto curto (com a máscara do número do SEI ou o endereço de internet, quando o modelo pede) -->
+  <input *ngIf="tipo === 'texto_curto'" #campoTexto [id]="idBase" [attr.type]="formato === 'url' ? 'url' : 'text'"
+         [attr.inputmode]="formato === 'sei' ? 'numeric' : null" [attr.maxlength]="formato === 'sei' ? tamanhoSei : null"
+         [attr.placeholder]="formato === 'sei' ? '00000-00000000/0000-00' : null" [attr.autocomplete]="formato ? 'off' : null"
+         [ngModel]="valor" (ngModelChange)="mudarTexto($event, campoTexto)" (keydown.enter)="aoEnter($event)"
+         [attr.aria-labelledby]="rotuladoPor" [attr.aria-describedby]="descritores" [attr.aria-invalid]="erro ? true : null"
+         [attr.aria-required]="campo.Obrigatorio || null"
+         class="w-full px-2 py-1.5 border rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+         [ngClass]="erro ? 'border-red-500' : 'border-gray-300'" />
+
+  <!-- Texto longo: duas linhas; com o foco, abre maior na própria célula -->
+  <textarea *ngIf="tipo === 'texto_longo'" [id]="idBase" rows="2" [ngModel]="valor" (ngModelChange)="mudar($event)"
+            (focus)="crescer($event, true)" (blur)="crescer($event, false)"
+            [attr.aria-labelledby]="rotuladoPor" [attr.aria-describedby]="descritores" [attr.aria-invalid]="erro ? true : null"
+            [attr.aria-required]="campo.Obrigatorio || null"
+            class="w-full px-2 py-1.5 border rounded-md text-sm resize-y focus:outline-none focus:ring-2 focus:ring-blue-500"
+            [ngClass]="erro ? 'border-red-500' : 'border-gray-300'"></textarea>
+
+  <!-- Número, valor em reais e percentual: texto no jeito brasileiro -->
+  <div *ngIf="numerico" class="flex items-center gap-1">
+    <span *ngIf="tipo === 'moeda'" class="text-sm text-gray-600" aria-hidden="true">R$</span>
+    <input [id]="idBase" type="text" [attr.inputmode]="inteiro ? 'numeric' : 'decimal'" [ngModel]="valor" (ngModelChange)="mudar($event)"
+           (blur)="arrumarNumero()" (keydown.enter)="aoEnter($event)"
+           [attr.aria-labelledby]="rotuladoPor" [attr.aria-describedby]="descritores" [attr.aria-invalid]="erro ? true : null"
+           [attr.aria-required]="campo.Obrigatorio || null"
+           class="w-full min-w-0 px-2 py-1.5 border rounded-md text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-blue-500"
+           [ngClass]="erro ? 'border-red-500' : 'border-gray-300'" />
+    <span *ngIf="tipo === 'percentual'" class="text-sm text-gray-600" aria-hidden="true">%</span>
+    <span *ngIf="unidade" class="text-sm text-gray-600" aria-hidden="true">{{ unidade }}</span>
+  </div>
+
+  <!-- Data -->
+  <input *ngIf="tipo === 'data'" [id]="idBase" type="date" [attr.max]="maximoData" [ngModel]="valor" (ngModelChange)="mudar($event)"
+         (keydown.enter)="aoEnter($event)"
+         [attr.aria-labelledby]="rotuladoPor" [attr.aria-describedby]="descritores" [attr.aria-invalid]="erro ? true : null"
+         [attr.aria-required]="campo.Obrigatorio || null"
+         class="w-full px-2 py-1.5 border rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+         [ngClass]="erro ? 'border-red-500' : 'border-gray-300'" />
+
+  <!-- Lista: uma opção -->
+  <select *ngIf="tipo === 'lista'" [id]="idBase" [ngModel]="valor" (ngModelChange)="mudar($event)"
+          [attr.aria-labelledby]="rotuladoPor" [attr.aria-describedby]="descritores" [attr.aria-invalid]="erro ? true : null"
+          [attr.aria-required]="campo.Obrigatorio || null"
+          class="w-full px-2 py-1.5 border rounded-md text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+          [ngClass]="erro ? 'border-red-500' : 'border-gray-300'">
+    <option value="">{{ campo.Obrigatorio ? 'Escolha' : 'Nenhuma' }}</option>
+    <option *ngFor="let o of opcoes; trackBy: porValor" [value]="o.Valor">{{ o.Rotulo }}</option>
+    <option *ngIf="valorInativo as inativo" [value]="inativo">{{ inativo }} (opção desativada)</option>
+  </select>
+
+  <!-- Sim ou não: seletor compacto -->
+  <select *ngIf="tipo === 'sim_nao'" [id]="idBase" [ngModel]="simNao" (ngModelChange)="mudarSimNao($event)"
+          [attr.aria-labelledby]="rotuladoPor" [attr.aria-describedby]="descritores" [attr.aria-invalid]="erro ? true : null"
+          [attr.aria-required]="campo.Obrigatorio || null"
+          class="w-full px-2 py-1.5 border rounded-md text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+          [ngClass]="erro ? 'border-red-500' : 'border-gray-300'">
+    <option value="">{{ campo.Obrigatorio ? 'Escolha' : 'Sem resposta' }}</option>
+    <option value="sim">Sim</option>
+    <option value="nao">Não</option>
+  </select>
+
+  <!-- Ligação com uma escolha: seletor com as opções da coluna -->
+  <ng-container *ngIf="ligacao && !multipla">
+    <select *ngIf="estadoLigacao === 'ok'; else estadoDaLigacao" [id]="idBase" [ngModel]="escolhidoUnico" (ngModelChange)="escolherUnico($event)"
+            [attr.aria-labelledby]="rotuladoPor" [attr.aria-describedby]="descritores" [attr.aria-invalid]="erro ? true : null"
+            [attr.aria-required]="campo.Obrigatorio || null"
+            class="w-full px-2 py-1.5 border rounded-md text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+            [ngClass]="erro ? 'border-red-500' : 'border-gray-300'">
+      <option value="">{{ opcoesDaLigacao.length === 0 && !escolhidoFora ? 'Nenhum item para escolher' : (campo.Obrigatorio ? 'Escolha' : 'Nenhum') }}</option>
+      <option *ngFor="let o of opcoesDaLigacao; trackBy: porId" [value]="'' + o.Id">{{ textoOpcao(o) }}</option>
+      <option *ngIf="escolhidoFora as f" [value]="'' + f.RegistroId">{{ textoVinculo(f) }} (fora da lista)</option>
+    </select>
+  </ng-container>
+
+  <!-- Lista múltipla e ligação com várias escolhas: o botão abre a lista de caixas de marcar na própria célula -->
+  <ng-container *ngIf="multipla && (!ligacao || estadoLigacao === 'ok'); else estadoMultipla">
+    <button type="button" [id]="idBase" (click)="alternarLista()" [attr.aria-expanded]="aberta" [attr.aria-controls]="idBase + '-lista'"
+            [attr.aria-describedby]="descritores" [attr.aria-invalid]="erro ? true : null"
+            class="w-full flex items-start justify-between gap-1 px-2 py-1.5 border rounded-md text-sm text-left bg-white hover:bg-gray-50"
+            [ngClass]="erro ? 'border-red-500' : 'border-gray-300'">
+      <span class="min-w-0 break-words"><span class="sr-only">{{ nome }}: </span>{{ resumoEscolhidos }}</span>
+      <span class="material-icons text-base text-gray-500" aria-hidden="true">{{ aberta ? 'expand_less' : 'expand_more' }}</span>
+    </button>
+    <fieldset *ngIf="aberta" [id]="idBase + '-lista'" class="mt-1 rounded-md border border-gray-200 bg-white p-2">
+      <legend class="sr-only">{{ nome }}</legend>
+      <div *ngIf="comBusca" class="mb-1">
+        <label [for]="idBase + '-busca'" class="sr-only">Buscar em {{ nome }}</label>
+        <input [id]="idBase + '-busca'" type="search" [(ngModel)]="busca" (keydown.enter)="$event.preventDefault()"
+               placeholder="Buscar" [attr.aria-controls]="idBase + '-itens'"
+               class="w-full px-2 py-1 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+      </div>
+      <p *ngIf="itens.length === 0" class="text-xs text-gray-600">{{ opcoesLigacao?.aviso || 'Nenhum item para escolher.' }}</p>
+      <ul [id]="idBase + '-itens'" class="max-h-64 overflow-y-auto space-y-1">
+        <li *ngFor="let i of itensFiltrados; trackBy: porChave">
+          <label class="flex items-start gap-2 text-sm text-gray-800 cursor-pointer">
+            <input type="checkbox" class="w-4 h-4 mt-0.5 shrink-0" [checked]="marcado(i.chave)"
+                   (change)="alternar(i.chave, $any($event.target).checked)" />
+            <span class="min-w-0 break-words">{{ i.rotulo }}</span>
+          </label>
+        </li>
+      </ul>
+      <p *ngIf="comBusca" class="text-xs text-gray-600 mt-1" aria-live="polite">{{ contagemBusca }}</p>
+    </fieldset>
+  </ng-container>
+
+  <ng-template #estadoMultipla>
+    <ng-container *ngIf="multipla" [ngTemplateOutlet]="estadoDaLigacao"></ng-container>
+  </ng-template>
+
+  <!-- As opções da ligação ainda não chegaram, falharam ou não existem para este dono -->
+  <ng-template #estadoDaLigacao>
+    <p [id]="idBase" tabindex="-1" class="text-xs text-gray-600">
+      {{ textoEstadoLigacao }}
+    </p>
+  </ng-template>
+
+  <p *ngIf="erro" [id]="idBase + '-erro'" class="text-xs text-red-600 mt-0.5">{{ erro }}</p>
+</div>

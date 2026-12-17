@@ -67,8 +67,26 @@ export class PeSecaoRegistrosComponent implements OnChanges, AfterViewChecked, O
   @Input() semTitulo = false;
   /** Com `semTitulo`: id do elemento que dá nome à região (o título do passo, por exemplo). */
   @Input() rotuladoPor: string | null = null;
-  /** Situação da seção para o dono (PDTIC: pelo nível do órgão): selo ao lado do título. */
+  /** Situação da seção para o dono (PDTIC: pelo nível do órgão): selo ao lado do título (ou o asterisco, no rótulo discreto). */
   @Input() situacao: 'obrigatorio' | 'opcional' | null = null;
+  /**
+   * Segunda rodada da SBGP (2026-12-17): o título vira um rótulo discreto, sem o selo
+   * grande da situação (a seção obrigatória leva o asterisco). Usado no passo do PDTIC.
+   */
+  @Input() rotuloDiscreto = false;
+  /** Texto curto ao lado do rótulo (o quadrante da SWOT: "interna, positiva"). */
+  @Input() complementoRotulo: string | null = null;
+  /** Classes do quadro no lugar do cartão branco (os quadrantes da SWOT). */
+  @Input() classeQuadro: string | null = null;
+  /**
+   * Mostra "Os campos com * são obrigatórios" no alto da seção. A tela do passo, que
+   * tem várias seções, mostra a frase uma vez só e desliga aqui.
+   */
+  @Input() notaObrigatorios = true;
+  /** Mudou: as tabelas buscam de novo as opções das ligações (outra seção do passo mudou). */
+  @Input() recargaLigacoes = 0;
+  /** A tabela num espaço estreito (os quadrantes da SWOT). */
+  @Input() compacto = false;
   /** Mudou: a seção é buscada de novo (a tela criou registros por fora). */
   @Input() recarga = 0;
   /**
@@ -126,6 +144,19 @@ export class PeSecaoRegistrosComponent implements OnChanges, AfterViewChecked, O
     if (!alvo) return;
     this.focoPendente = null;
     alvo.focus();
+  }
+
+  /** A frase dos obrigatórios: quem edita, com algum campo obrigatório que vale (fora dos "não se aplica"). */
+  get mostraNotaObrigatorios(): boolean {
+    const d = this.dados;
+    return this.notaObrigatorios && !!d?.PodeEditar && !this.secaoNsa
+      && d.Secao.Campos.some(c => c.Obrigatorio && c.Tipo !== 'calculado' && !this.camposNsa.has(c.Chave));
+  }
+
+  /** O quadro da seção: o cartão branco, o cinza da marca "não se aplica" ou o da tela. */
+  get classeDoQuadro(): string {
+    if (this.secaoNsa) return 'bg-gray-50 border border-gray-200';
+    return this.classeQuadro ?? 'bg-white shadow';
   }
 
   get idTitulo(): string {

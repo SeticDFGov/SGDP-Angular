@@ -9,8 +9,9 @@ import { classeRiscoPgia, plural } from '../shared/pe-pdtic-rotulos';
 /**
  * Passo dos sistemas de IA (art. 12, § 2º, VIII): o inventário do órgão no PGIA
  * (Governança de IA), só para ler, com a classificação de risco do Decreto nº
- * 48.901/2026 (GET pdtic/{id}/ia/pgia). As aquisições planejadas são uma seção
- * comum do passo, logo abaixo.
+ * 48.901/2026 (GET pdtic/{id}/ia/pgia). Segunda rodada da SBGP (D1): o passo
+ * fica só com esta conferência; as contratações que envolvem IA entram nas
+ * contratações planejadas (3.5), com "Envolve IA?" e a classificação prevista.
  */
 @Component({
   selector: 'app-pe-sistemas-ia-pgia',

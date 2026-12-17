@@ -1,0 +1,84 @@
+<!-- Segunda rodada da SBGP (2026-12-17, D2): a priorização das necessidades do 2.6, numa tabela editável na linha -->
+<section aria-labelledby="pe-pri-titulo" class="bg-white rounded-lg shadow p-6 space-y-2">
+  <h3 id="pe-pri-titulo" class="text-sm font-semibold text-gray-700">Prioridade das necessidades</h3>
+  <p *ngIf="dados as d" class="text-sm text-gray-600 leading-relaxed">
+    As necessidades são as cadastradas no passo {{ d.PassoDaSecaoNumero }}; para mudar a descrição, volte a ele. A tabela fica na
+    ordem da prioridade e se reorganiza a cada linha salva.
+  </p>
+
+  <p *ngIf="carregando && !dados" role="status" class="text-sm text-gray-600">Carregando as necessidades...</p>
+  <div *ngIf="erro" role="alert" class="text-sm text-red-700">
+    {{ erro }}
+    <button type="button" (click)="carregar()" class="font-semibold underline">Tentar de novo</button>
+  </div>
+
+  <ng-container *ngIf="dados as d">
+    <p *ngIf="linhas.length === 0" class="rounded-lg border border-dashed border-gray-300 px-4 py-4 text-center text-sm text-gray-600">
+      Nenhuma necessidade cadastrada ainda. Cadastre as necessidades no passo {{ d.PassoDaSecaoNumero }} e volte aqui para priorizá-las.
+    </p>
+
+    <ng-container *ngIf="linhas.length > 0">
+      <p class="text-sm text-gray-600">{{ contagem }}<ng-container *ngIf="alteradas > 0"> · {{ alteradas === 1 ? '1 linha alterada e não salva' : alteradas + ' linhas alteradas e não salvas' }}</ng-container></p>
+      <!-- Região com rolagem lateral: alcançável e rolável pelo teclado -->
+      <div class="relative overflow-x-auto border border-gray-200 rounded-lg" tabindex="0" role="region" aria-label="Tabela: prioridade das necessidades">
+        <table class="w-full text-sm">
+          <caption class="sr-only">Prioridade das necessidades, na ordem da prioridade. {{ contagem }}<ng-container *ngIf="podeEditar"> Cada linha se salva no botão Salvar dela.</ng-container></caption>
+          <thead>
+            <tr class="bg-gray-50 text-left text-xs text-gray-600">
+              <th scope="col" class="px-2 py-2 whitespace-nowrap">Código</th>
+              <th scope="col" class="px-2 py-2 font-semibold pe-col-larga">Necessidade</th>
+              <th *ngFor="let c of campos; trackBy: porChave" scope="col" class="px-2 py-2 font-semibold pe-col-estreita">
+                <span class="inline-flex items-start gap-1">
+                  <span [id]="idColuna(c)">{{ c.Rotulo }}<ng-container *ngIf="c.Obrigatorio && podeEditar"><span class="text-red-600" aria-hidden="true"> *</span><span class="sr-only"> (obrigatório)</span></ng-container></span>
+                  <button *ngIf="idAjuda(c) && podeEditar" type="button" (click)="alternarAjuda(c)" [attr.aria-expanded]="!!ajudaAberta[c.Chave]"
+                          [attr.aria-label]="'Ajuda: ' + c.Rotulo" [title]="ajudaDe(c)" class="text-gray-500 hover:text-gray-900">
+                    <span class="material-icons text-sm" aria-hidden="true">help_outline</span>
+                  </button>
+                </span>
+                <span *ngIf="idAjuda(c) as idA" [id]="idA" class="block font-normal text-gray-600 mt-0.5" [class.sr-only]="!ajudaAberta[c.Chave]">{{ ajudaDe(c) }}</span>
+              </th>
+              <th *ngIf="podeEditar" scope="col" class="px-2 py-2 pe-col-acoes"><span class="sr-only">Ações</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            <ng-container *ngFor="let l of linhas; trackBy: porId">
+              <tr class="border-t border-gray-100 align-top" [ngClass]="l.sujo ? 'bg-amber-50' : ''">
+                <th scope="row" [id]="idLinha(l)" class="px-2 py-2 text-left font-normal whitespace-nowrap">
+                  <span class="font-mono font-semibold text-gray-900">{{ l.item.Codigo || '-' }}</span>
+                  <span *ngIf="l.sujo" class="block text-xs text-amber-900">não salva</span>
+                </th>
+                <td class="px-2 py-2 text-gray-800 break-words">
+                  <span class="pe-celula-leitura">{{ l.item.Descricao || '-' }}</span>
+                  <span *ngIf="faltam(l) as f" class="block text-xs text-amber-900 mt-0.5">Falta: {{ f }}</span>
+                </td>
+                <td *ngFor="let c of campos; trackBy: porChave" class="px-2 py-1.5 text-gray-800 break-words">
+                  <app-pe-celula-registro *ngIf="!soLeitura(c); else leitura" [campo]="c" [valor]="valorDe(l, c)"
+                                          [idBase]="idCelula(l, c)" [rotuladoPor]="rotuloCelula(l, c)" [idAjuda]="idAjuda(c)"
+                                          [nome]="c.Rotulo + ', ' + nome(l)" [erro]="erroDe(l, c)"
+                                          (valorChange)="mudarValor(l, c, $event)" (salvar)="salvarLinha(l)"></app-pe-celula-registro>
+                  <ng-template #leitura>
+                    <span [id]="idCelula(l, c)" tabindex="-1" class="pe-celula-leitura">{{ textoLeitura(l, c) || '-' }}</span>
+                    <span *ngIf="c.Tipo === 'calculado' && podeEditar" class="block text-xs text-gray-500 italic">calculado ao salvar</span>
+                  </ng-template>
+                </td>
+                <td *ngIf="podeEditar" class="px-2 py-1.5">
+                  <button type="button" [id]="idLinha(l) + '-salvar'" (click)="salvarLinha(l)"
+                          [attr.aria-disabled]="l.salvando || !l.sujo || null" [attr.aria-label]="'Salvar ' + nome(l)" title="Salvar a linha"
+                          class="inline-flex items-center gap-1 px-2 py-1 rounded-md text-xs font-semibold"
+                          [ngClass]="l.sujo ? 'bg-blue-600 text-white hover:bg-blue-700' : 'border border-gray-300 bg-white text-gray-700 opacity-50'">
+                    <span class="material-icons text-sm" aria-hidden="true">save</span> {{ l.salvando ? 'Salvando...' : 'Salvar' }}
+                  </button>
+                </td>
+              </tr>
+              <tr *ngIf="l.erroGeral">
+                <td [attr.colspan]="campos.length + (podeEditar ? 3 : 2)" class="px-2 py-1">
+                  <p [id]="idLinha(l) + '-erro'" tabindex="-1" class="text-sm text-red-700">{{ l.erroGeral }}</p>
+                </td>
+              </tr>
+            </ng-container>
+          </tbody>
+        </table>
+      </div>
+    </ng-container>
+  </ng-container>
+</section>

@@ -6,7 +6,7 @@ import { SERVICE_API_URL } from '../../../api/consts';
 import { semCarregamento } from '../../core/carregamento/sem-carregamento';
 import {
   PeFluxoDefinicao, PeFluxoDesenhoForm, PeFluxoDoOrgao, PeFluxoForm, PeFluxoGeometria, PeFluxoGeometriaForm, PeFluxoModelo,
-  PeFluxoResumo, PeFluxoValidacao, PePdtic, PeRegistrosDaSecao
+  PeFluxoResumo, PeFluxoValidacao, PeRegistrosDaSecao
 } from '../../../api/planejamento/interface';
 import {
   DicionarioFluxo, SECAO_DICIONARIO_NOMES, dicionarioDoRegistro, dicionarioPadrao, normalizarDefinicao
@@ -40,7 +40,9 @@ export interface PeFluxoAberto {
 /**
  * O que o editor de fluxos usa para ler, gravar e desenhar, sem saber quem é o
  * dono: a cópia do órgão (PDTIC) ou o modelo do guia (administrador do módulo).
- * Cada tela monta a sua com `PeFluxosService.fonteDoPdtic` ou `fonteDoModelo`.
+ * Segunda rodada da SBGP (2026-12-17): o PDTIC não edita mais os fluxos (o órgão
+ * envia a figura dele, em `PeFluxosFigurasComponent`); só a tela do administrador
+ * monta a fonte, com `PeFluxosService.fonteDoModelo`. O modo `orgao` ficou sem uso.
  */
 export interface PeFonteFluxos {
   /** Mudou a chave (outro PDTIC, outra situação, outra permissão), o editor carrega de novo. */
@@ -74,18 +76,6 @@ export interface PeFonteFluxos {
   dicionario(): Observable<DicionarioFluxo>;
 }
 
-function doOrgaoParaAberto(f: PeFluxoDoOrgao): PeFluxoAberto {
-  return {
-    Chave: f.Chave,
-    Nome: f.Nome ?? '',
-    FiguraGuia: f.FiguraGuia ?? null,
-    Definicao: normalizarDefinicao(f.Definicao),
-    Personalizado: !!f.Personalizado,
-    ModeloMudou: !!f.ModeloMudou,
-    PodeEditar: !!f.PodeEditar
-  };
-}
-
 function modeloParaAberto(m: PeFluxoModelo, podeEditar: boolean): PeFluxoAberto {
   return {
     Chave: m.Chave,
@@ -104,9 +94,9 @@ function modelosEmOrdem(lista: PeFluxoModelo[] | null): PeFluxoModelo[] {
 
 /**
  * Fluxos de trabalho (E6), api/planejamento: os modelos do guia (todos os papéis
- * leem; o administrador do módulo e o admin do SGDP editam), a cópia do órgão
- * (quem vê o órgão lê; a equipe do órgão edita, em elaboração ou devolvido), os
- * desenhos em SVG.
+ * leem; o administrador do módulo e o admin do SGDP editam), os fluxos do PDTIC
+ * (o desenho do modelo, só leitura, e a figura que o órgão envia no lugar dele:
+ * a equipe do PDTIC envia e tira, com o passo 1.2 editável), os desenhos em SVG.
  * O token vai pelo interceptor; o 403 tira a pessoa do módulo.
  */
 @Injectable({ providedIn: 'root' })
@@ -147,19 +137,28 @@ export class PeFluxosService {
     return this.http.get<PeFluxoDoOrgao>(this.basePdtic(pdticId, chave));
   }
 
-  salvar(pdticId: number, chave: string, form: PeFluxoForm): Observable<PeFluxoDoOrgao> {
-    return this.http.put<PeFluxoDoOrgao>(this.basePdtic(pdticId, chave), form);
-  }
-
-  /** Volta ao modelo do guia. Sem corpo na resposta, o fluxo vem de novo pelo GET. */
-  restaurar(pdticId: number, chave: string): Observable<PeFluxoDoOrgao> {
-    return this.http.post<PeFluxoDoOrgao | null>(`${this.basePdtic(pdticId, chave)}/restaurar`, {}).pipe(
-      switchMap(resposta => resposta && resposta.Definicao ? of(resposta) : this.fluxo(pdticId, chave))
-    );
-  }
-
+  /** A figura do sistema (o desenho do modelo, com os nomes do dicionário do órgão). */
   svg(pdticId: number, chave: string): Observable<string> {
     return this.http.get(`${this.basePdtic(pdticId, chave)}/svg`, { responseType: 'text' });
+  }
+
+  // ── Figura do órgão (segunda rodada da SBGP, 2026-12-17) ──────────────────
+
+  /** A figura que o órgão enviou (PNG, JPEG ou SVG), como blob para uma imagem; 404 sem ela. */
+  imagem(pdticId: number, chave: string): Observable<Blob> {
+    return this.http.get(`${this.basePdtic(pdticId, chave)}/imagem`, { responseType: 'blob' });
+  }
+
+  /** Envia (ou troca) a figura do órgão: multipart, campo `arquivo`. 400 com a `Message` quando o arquivo não serve. */
+  enviarImagem(pdticId: number, chave: string, arquivo: File): Observable<PeFluxoResumo> {
+    const corpo = new FormData();
+    corpo.append('arquivo', arquivo, arquivo.name);
+    return this.http.put<PeFluxoResumo>(`${this.basePdtic(pdticId, chave)}/imagem`, corpo);
+  }
+
+  /** Tira a figura do órgão: o fluxo volta à figura do sistema. */
+  removerImagem(pdticId: number, chave: string): Observable<PeFluxoResumo> {
+    return this.http.delete<PeFluxoResumo>(`${this.basePdtic(pdticId, chave)}/imagem`);
   }
 
   /** O SVG de uma definição ainda não salva (prévia ao vivo); valida antes e responde 400 com os `Erros`. */
@@ -199,11 +198,6 @@ export class PeFluxosService {
     return this.http.post<PeFluxoGeometria>(`${this.apiUrl}/fluxos/geometria`, corpo, { context: semCarregamento() });
   }
 
-  /** A geometria do fluxo salvo do órgão (com os nomes do dicionário dele). */
-  geometriaDoPdtic(pdticId: number, chave: string): Observable<PeFluxoGeometria> {
-    return this.http.get<PeFluxoGeometria>(`${this.basePdtic(pdticId, chave)}/geometria`);
-  }
-
   /** A geometria do fluxo-modelo salvo (com os nomes padrão). */
   geometriaDoModelo(chave: string): Observable<PeFluxoGeometria> {
     return this.http.get<PeFluxoGeometria>(`${this.baseModelo(chave)}/geometria`);
@@ -220,38 +214,7 @@ export class PeFluxosService {
     );
   }
 
-  // ── Fontes do editor ───────────────────────────────────────────────────────
-
-  /** A cópia do órgão num PDTIC (a situação e o `PodeEditar` entram na chave). */
-  fonteDoPdtic(pdtic: Pick<PePdtic, 'Id' | 'Situacao' | 'PodeEditar'>): PeFonteFluxos {
-    const id = pdtic.Id;
-    return {
-      chave: `pdtic:${id}:${pdtic.Situacao}:${pdtic.PodeEditar}`,
-      modo: 'orgao',
-      pdticId: id,
-      listar: () => this.doPdtic(id).pipe(map(lista => (lista ?? []).map(f => ({
-        Chave: f.Chave,
-        Nome: f.Nome ?? '',
-        FiguraGuia: f.FiguraGuia ?? null,
-        Personalizado: !!f.Personalizado,
-        ModeloMudou: !!f.ModeloMudou,
-        AlteradoEm: f.AlteradoEm ?? null,
-        AlteradoPor: f.AlteradoPor ?? null,
-        AlteradoPorNome: f.AlteradoPorNome ?? null
-      })))),
-      abrir: chave => this.fluxo(id, chave).pipe(map(doOrgaoParaAberto)),
-      salvar: (chave, form) => this.salvar(id, chave, form).pipe(map(doOrgaoParaAberto)),
-      restaurar: chave => this.restaurar(id, chave).pipe(map(doOrgaoParaAberto)),
-      desenhar: definicao => this.desenhar(definicao, id),
-      validar: definicao => this.validar(definicao, id),
-      geometria: (definicao, nome) => this.geometria(definicao, id, nome),
-      geometriaSalva: chave => this.geometriaDoPdtic(id, chave),
-      desenhoSalvo: chave => this.svg(id, chave),
-      desenhoDoModelo: chave => this.svgModelo(chave),
-      modeloDoGuia: chave => this.modelos().pipe(map(lista => lista.find(m => m.Chave === chave) ?? null)),
-      dicionario: () => this.dicionarioDoPdtic(id)
-    };
-  }
+  // ── Fonte do editor (só os modelos do guia desde a segunda rodada da SBGP) ──
 
   /** Os modelos do guia (tela do administrador do módulo). */
   fonteDoModelo(podeEditar: boolean): PeFonteFluxos {

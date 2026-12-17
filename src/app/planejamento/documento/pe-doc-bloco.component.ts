@@ -82,8 +82,9 @@ interface GrupoAcompanhamento {
  *   com o link para o passo onde os dados se editam.
  * - Fluxo (E6): o desenho que o servidor manda (o SVG vira uma imagem, sem rodar
  *   nada), com zoom e rolagem pelo teclado; a descrição em texto, em lista
- *   numerada, que busca o fluxo do órgão só quando o bloco da descrição abre; e o
- *   link para o passo onde o órgão adapta os fluxos.
+ *   numerada, que busca o fluxo só quando o bloco da descrição abre; e o link
+ *   para o passo onde o órgão troca a figura. Segunda rodada da SBGP: com a figura
+ *   do órgão, a imagem dele (buscada com o token, mostrada a partir de um blob).
  * - E7 rodada B, nos relatórios do acompanhamento: as ações do ciclo por
  *   situação, as metas por resultado, os riscos que ocorreram e as medições, só
  *   leitura, em grupos (cada um com o título e a tabela) ou numa tabela só, com o
@@ -168,6 +169,10 @@ export class PeDocBlocoComponent implements OnChanges, AfterViewChecked, OnDestr
   carregandoFluxo = false;
   erroFluxo: string | null = null;
   private chaveFluxo: string | null = null;
+  /** Segunda rodada da SBGP: a figura que o órgão enviou, como blob (nula sem ela). */
+  imagemFluxo: Blob | null = null;
+  erroImagemFluxo = false;
+  private arquivoImagemFluxo: number | null = null;
 
   private rascunho: PeDocTextoRico | null = null;
   private versaoRascunho = 0;
@@ -336,7 +341,7 @@ export class PeDocBlocoComponent implements OnChanges, AfterViewChecked, OnDestr
     const grupos = new Map<string, { chaves: string[]; passo: PassoLinkDoc | null; semLink: string }>();
     for (const chave of b.MarcadoresSemValor ?? []) {
       // O passo que o servidor indica no marcador do documento, com o número na trilha do órgão; sem a lista do
-      // documento, o do modelo inicial (as aprovações em 3.10 e 3.11, a publicação em 3.12) ou a seção (F2)
+      // documento, o do modelo inicial (as aprovações em 3.9 e 3.10, a publicação em 3.11) ou a seção (F2)
       const destino = destinoDoMarcador(chave, this.marcadores, this.marcadoresDoDocumento, this.passosPorChave, this.passosPorSecao);
       const id = destino.passo?.rota ?? destino.texto;
       const grupo = grupos.get(id) ?? { chaves: [], passo: destino.passo, semLink: destino.texto };
@@ -369,6 +374,30 @@ export class PeDocBlocoComponent implements OnChanges, AfterViewChecked, OnDestr
       this.numerosFluxo = null;
       this.erroFluxo = null;
     }
+    this.carregarImagemFluxo();
+  }
+
+  /**
+   * Segunda rodada da SBGP: com a figura do órgão (`Imagem`), o servidor não manda o SVG; a prévia busca a imagem
+   * (com o token) e a mostra a partir de um blob, como imagem. A mesma figura (o mesmo arquivo) não é buscada de novo.
+   */
+  private carregarImagemFluxo(): void {
+    const f = this.bloco.Fluxo;
+    const arquivo = f?.Imagem?.ArquivoId ?? null;
+    if (!f || !arquivo || !this.noNavegador || !this.pdticId) {
+      this.imagemFluxo = null;
+      this.arquivoImagemFluxo = null;
+      this.erroImagemFluxo = false;
+      return;
+    }
+    if (arquivo === this.arquivoImagemFluxo) return;
+    this.arquivoImagemFluxo = arquivo;
+    this.imagemFluxo = null;
+    this.erroImagemFluxo = false;
+    this.fluxosService.imagem(this.pdticId, f.Chave).subscribe({
+      next: blob => { if (this.arquivoImagemFluxo === arquivo) this.imagemFluxo = blob; },
+      error: () => { if (this.arquivoImagemFluxo === arquivo) this.erroImagemFluxo = true; }
+    });
   }
 
   /**
@@ -411,13 +440,14 @@ export class PeDocBlocoComponent implements OnChanges, AfterViewChecked, OnDestr
   /** Texto alternativo curto do desenho (a descrição completa fica no bloco logo abaixo). */
   get altFluxo(): string {
     const nome = this.bloco.Fluxo?.Nome ?? '';
+    if (this.bloco.Fluxo?.Imagem) return `Figura do fluxo ${nome} enviada pelo órgão.`;
     return `Desenho do fluxo ${nome}. A descrição em texto, em lista numerada, está logo abaixo do desenho.`;
   }
 
   get textoLinkFluxo(): string {
     const p = this.passoDados;
     if (!p) return '';
-    return this.passoEditavel ? `Ajustar o fluxo no passo ${p.numero}` : `Ver o fluxo no passo ${p.numero}`;
+    return this.passoEditavel ? `Trocar a figura no passo ${p.numero}` : `Ver a figura no passo ${p.numero}`;
   }
 
   /**

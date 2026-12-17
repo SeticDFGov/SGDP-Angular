@@ -305,6 +305,12 @@ export interface PeCampoTrilha {
   AceitaNaoSeAplica?: boolean;
   /** 2026-12-03: o campo está marcado "não se aplica" no PDTIC (só nos registros do PDTIC e na trilha com `pdticId`). */
   NaoSeAplica?: boolean;
+  /**
+   * Segunda rodada da SBGP (2026-12-17): a chave do passo em que o campo se preenche, quando não é o passo da seção
+   * (nulo ou ausente: o da seção). No modelo inicial, os campos da priorização das necessidades, preenchidos no 3.2. A
+   * tela do passo da seção não os mostra para edição.
+   */
+  PassoEdicao?: string | null;
 }
 
 export interface PeSecaoTrilha {
@@ -355,6 +361,21 @@ export interface PePassoTrilha {
    * são as do nível mínimo do passo, e o resto é opcional.
    */
   Secoes: PeSecaoTrilha[];
+  /**
+   * Segunda rodada da SBGP: as seções de outro passo que este passo preenche em parte (no 3.2, a das necessidades,
+   * com os campos da priorização). Vazia ou ausente nos outros passos.
+   */
+  Vistas?: PeVistaPasso[];
+}
+
+/** Uma seção de outro passo que o passo preenche em parte (`PePassoTrilha.Vistas`). */
+export interface PeVistaPasso {
+  SecaoId: number;
+  SecaoChave: string;
+  SecaoTitulo: string;
+  PassoChave: string;
+  PassoNumero: string;
+  Campos: string[];
 }
 
 export interface PeEtapaTrilha {
@@ -1249,7 +1270,10 @@ export interface PeDocGrupo {
 export interface PeDocFluxo {
   Chave: string;
   Nome: string;
+  /** Com a figura do órgão (`Imagem`), vem nulo: a prévia mostra a imagem pela rota `pdtic/{id}/fluxos/{Chave}/imagem`. */
   Svg: string | null;
+  /** Segunda rodada da SBGP: a figura que o órgão enviou no lugar da do sistema (nula sem ela). */
+  Imagem?: PeFluxoImagem | null;
 }
 
 /**
@@ -1538,25 +1562,49 @@ export interface PeFluxoModelo {
   AlteradoPorNome?: string | null;
 }
 
-/** Item de GET api/planejamento/pdtic/{id}/fluxos (a cópia do órgão, ou o modelo enquanto não há cópia). */
+/**
+ * Segunda rodada da SBGP (2026-12-17): a figura de um fluxo que o órgão enviou no lugar da do sistema (PNG, JPEG ou
+ * SVG, até 5 MB). Largura e altura em pixels (no SVG, em unidades do desenho); nulas quando não dá para ler.
+ */
+export interface PeFluxoImagem {
+  ArquivoId: number;
+  Nome: string;
+  TipoMime: string;
+  Tamanho: number;
+  Largura: number | null;
+  Altura: number | null;
+  EnviadaEm: string;
+  EnviadaPor: string | null;
+  EnviadaPorNome?: string | null;
+}
+
+/**
+ * Item de GET api/planejamento/pdtic/{id}/fluxos e resposta do PUT e do DELETE de `.../{chave}/imagem`. Segunda rodada
+ * da SBGP: o desenho é sempre o do modelo; o órgão pode pôr a figura dele no lugar.
+ */
 export interface PeFluxoResumo {
   Chave: string;
   Nome: string;
   FiguraGuia: string | null;
-  /** O órgão adaptou o fluxo (tem cópia diferente do modelo). */
+  /** O órgão enviou a figura dele (`Imagem`). */
   Personalizado: boolean;
-  /** O modelo mudou depois que o órgão adaptou o fluxo. */
+  /** Sempre falso desde a segunda rodada da SBGP. */
   ModeloMudou: boolean;
+  /** Do envio da imagem. */
   AlteradoEm: string | null;
-  /** E-mail de quem alterou. */
+  /** E-mail de quem enviou. */
   AlteradoPor: string | null;
   /** F1 (C19): o nome de quem (o e-mail quando o cadastro não tem nome); sem ele, vale o e-mail. */
   AlteradoPorNome?: string | null;
+  /** A figura do órgão (nula sem ela). */
+  Imagem?: PeFluxoImagem | null;
+  /** Quem está logado pode enviar ou tirar a figura (pode faltar na lista: aí vale o do PDTIC). */
+  PodeEditar?: boolean;
 }
 
 /**
- * GET, PUT e POST .../restaurar em api/planejamento/pdtic/{id}/fluxos/{chave}:
- * sem cópia ainda, a do modelo com `Personalizado` falso.
+ * GET api/planejamento/pdtic/{id}/fluxos/{chave}: o fluxo do modelo (só leitura desde a segunda rodada da SBGP), com
+ * a figura do órgão quando houver.
  */
 export interface PeFluxoDoOrgao {
   Chave: string;
@@ -1565,8 +1613,9 @@ export interface PeFluxoDoOrgao {
   Definicao: PeFluxoDefinicao;
   Personalizado: boolean;
   ModeloMudou: boolean;
-  /** Quem está logado edita (equipe do órgão, em elaboração ou devolvido). */
+  /** Quem está logado pode enviar ou tirar a figura do órgão (a equipe do PDTIC, com o passo editável). */
   PodeEditar: boolean;
+  Imagem?: PeFluxoImagem | null;
   /** F1 (C19): da cópia do órgão (nulos sem cópia). */
   AlteradoEm?: string | null;
   AlteradoPor?: string | null;
@@ -2490,4 +2539,41 @@ export interface PeNivelAlcancado {
   ProximoNome: string | null;
   Faltam: PeFaltaNivel[];
   Motivo: string | null;
+}
+
+/**
+ * Segunda rodada da SBGP (2026-12-17, D2): GET api/planejamento/pdtic/{id}/priorizacao. As necessidades cadastradas no
+ * 2.6, com os campos da priorização que se preenchem no 3.2, na ordem da prioridade (a calculada, maior primeiro;
+ * depois a simples; sem nota, a ordem do cadastro).
+ */
+export interface PePriorizacao {
+  PassoId: number;
+  PassoNumero: string;
+  SecaoChave: string;
+  SecaoTitulo: string;
+  /** O passo da seção ("2.6"). */
+  PassoDaSecaoNumero: string;
+  /** A equipe do PDTIC com o 3.2 editável. */
+  PodeEditar: boolean;
+  /** Os campos da priorização que o órgão vê, na ordem; o calculado só se mostra. */
+  Campos: PeCampoTrilha[];
+  Itens: PePriorizacaoItem[];
+}
+
+/** Uma necessidade na priorização (também a resposta do PUT .../priorizacao/{registroId}). */
+export interface PePriorizacaoItem {
+  RegistroId: number;
+  Codigo: string | null;
+  /** A descrição da necessidade (só leitura no 3.2). */
+  Descricao: string | null;
+  /** Só os campos da priorização com valor. */
+  Dados: Record<string, unknown>;
+  Rotulos: Record<string, string>;
+  /** As chaves dos obrigatórios da priorização ainda vazios. */
+  Faltam: string[];
+}
+
+/** Corpo do PUT api/planejamento/pdtic/{id}/priorizacao/{registroId}: todos os campos da priorização da linha (sem o calculado). */
+export interface PePriorizacaoForm {
+  Dados: Record<string, unknown>;
 }

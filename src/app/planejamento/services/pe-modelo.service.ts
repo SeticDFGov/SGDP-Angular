@@ -43,6 +43,26 @@ export interface PeInfoNiveis {
 }
 
 /**
+ * Segunda rodada da SBGP (2026-12-17): seções internas, preenchidas por rotas próprias e nunca mostradas como seção (a
+ * `fluxos_orgao`, do 1.2, guarda as figuras dos fluxos que o órgão envia).
+ */
+export const SECOES_INTERNAS: ReadonlySet<string> = new Set(['fluxos_orgao']);
+
+/** A trilha sem as seções internas. */
+function semSecoesInternas(trilha: PeTrilhaOrgao): PeTrilhaOrgao {
+  if (!trilha?.Etapas?.some(e => e.Passos?.some(p => p.Secoes?.some(s => SECOES_INTERNAS.has(s.Chave))))) return trilha;
+  return {
+    ...trilha,
+    Etapas: trilha.Etapas.map(e => ({
+      ...e,
+      Passos: e.Passos.map(p => p.Secoes?.some(s => SECOES_INTERNAS.has(s.Chave))
+        ? { ...p, Secoes: p.Secoes.filter(s => !SECOES_INTERNAS.has(s.Chave)) }
+        : p)
+    }))
+  };
+}
+
+/**
  * Modelo configurável da Governança Estratégica (api/planejamento/modelo). O
  * token vai pelo interceptor. Ler (GET modelo e a trilha) serve a qualquer papel
  * do módulo; a trilha de outro órgão, só aos papéis globais e ao admin do SGDP;
@@ -69,7 +89,8 @@ export class PeModeloService {
   /** Trilha resolvida do órgão. Sem `orgaoId`, a do órgão de quem está logado. */
   trilha(orgaoId?: number | null): Observable<PeTrilhaOrgao> {
     const params = orgaoId ? new HttpParams().set('orgaoId', orgaoId) : undefined;
-    return this.http.get<PeTrilhaOrgao>(`${this.apiUrl}/trilha`, { params });
+    // Segunda rodada da SBGP: a seção interna das figuras dos fluxos (1.2) não aparece como seção (as figuras têm tela própria)
+    return this.http.get<PeTrilhaOrgao>(`${this.apiUrl}/trilha`, { params }).pipe(map(semSecoesInternas));
   }
 
   // ── F3 · Modo dos níveis ──────────────────────────────────────────────────

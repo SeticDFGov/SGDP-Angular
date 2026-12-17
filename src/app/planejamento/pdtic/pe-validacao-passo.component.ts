@@ -14,14 +14,15 @@ import { nomeDeQuem, textoData } from '../shared/registros/pe-valores';
  * do SGTIC nem a do CGTIC. A marca guarda quem e quando; se os dados do passo mudam
  * depois, ela fica, com o aviso de que houve mudança (e o "Validar de novo").
  *
- * - Sem marca, com o passo feito e quem grava: "Marcar como validado pela equipe".
+ * - Sem marca, com o passo feito e quem grava: "Marcar como validado".
  * - Sem marca e o passo não feito: "Complete o passo para poder validá-lo."
  * - Com marca: quem e quando, e "Desfazer a validação" (com a confirmação do módulo).
  * - Quem só lê vê o estado, sem botões.
  *
  * Depois de marcar ou desmarcar, a situação do passo (a resposta) sobe à tela, que a
- * põe no estado; um aviso só (o toast) e o foco no título do quadro. O erro fica no
- * quadro, com o foco nele.
+ * põe no estado; um aviso só (o toast) e o foco no rótulo. O erro fica embaixo, com o
+ * foco nele. Desde a segunda rodada da SBGP (2026-12-17), compacta, na barra do alto
+ * do passo, ao lado da planilha.
  */
 @Component({
   selector: 'app-pe-validacao-passo',
@@ -49,6 +50,10 @@ export class PeValidacaoPassoComponent implements OnChanges, AfterViewChecked {
   @Output() readonly mudou = new EventEmitter<PePassoSituacao>();
 
   gravando: 'marcar' | 'desfazer' | null = null;
+  /** A explicação da validação à vista (fica em dica). */
+  ajudaAberta = false;
+  readonly textoAjuda = 'Marque quando a equipe revisou o passo e o considera pronto. Não é a aprovação do SGTIC nem a do CGTIC: '
+    + 'só mostra à equipe o que já está fechado.';
   erro: string | null = null;
   private focoPendente: string | null = null;
 

@@ -5,8 +5,8 @@
 
   <div *ngIf="pode === false && !erroPapel" class="bg-white rounded-lg shadow p-6">
     <h2 class="text-base font-semibold text-gray-900 mb-1">Fluxos-modelo do Guia de PDTIC</h2>
-    <p class="text-sm text-gray-700 leading-relaxed">Só o administrador do módulo ajusta os fluxos do guia que os órgãos
-      copiam. Os fluxos do órgão ficam no passo "Planejar a elaboração".</p>
+    <p class="text-sm text-gray-700 leading-relaxed">Só o administrador do módulo ajusta os fluxos do guia. Os órgãos recebem a
+      figura de cada fluxo no passo "Planejar a elaboração" e podem enviar uma figura própria no lugar.</p>
   </div>
 
   <div *ngIf="erroPapel" role="alert" class="bg-red-50 border border-red-200 text-red-900 rounded-lg p-5 text-sm leading-relaxed">

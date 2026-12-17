@@ -20,12 +20,6 @@ import { MAX_CARACTERES_DOCUMENTO, docParaEnvio, docVazio, normalizarDocumento, 
 /** Tipos digitados como número (texto na tela, número no envio). */
 const NUMERICOS: ReadonlySet<string> = new Set(['numero', 'moeda', 'percentual']);
 
-/** Tipos que viram coluna só quando não há outra opção (texto comprido e anexos). */
-const LONGOS: ReadonlySet<string> = new Set(['texto_longo', 'texto_rico', 'arquivo']);
-
-/** Quantas colunas de dados a tabela mostra (as demais ficam no detalhe do registro). */
-const MAX_COLUNAS = 5;
-
 /** Tamanho do texto numa célula da tabela e no resumo de uma ligação. */
 const MAX_CELULA = 140;
 
@@ -314,35 +308,13 @@ export function resumoDoRegistro(secao: PeSecaoDoDono, registro: PeRegistro): st
 }
 
 /**
- * Colunas da tabela: o campo principal, depois os que têm largura definida no
- * modelo e, se sobrar espaço, os demais campos curtos, na ordem do modelo (até
- * cinco). Texto comprido, texto rico e arquivo ficam no detalhe do registro.
+ * Largura do campo no formulário: estreita (2 de 12 colunas), média (3 de 12) ou
+ * larga (a linha inteira). Em contêiner mais estreito, 6 colunas (2, 3 e 6) ou uma.
  */
-export function colunasDaTabela(secao: PeSecaoDoDono): PeCampoRegistro[] {
-  const colunas: PeCampoRegistro[] = [];
-  const principal = campoPrincipal(secao);
-  if (principal) colunas.push(principal);
-  const cabe = (c: PeCampoRegistro) => colunas.length < MAX_COLUNAS && !colunas.includes(c);
-  // O valor calculado (a prioridade das necessidades, no 2.9) orienta a leitura da tabela: entra sempre (F1, B18)
-  for (const c of secao.Campos) {
-    if (cabe(c) && c.Tipo === 'calculado') colunas.push(c);
-  }
-  for (const c of secao.Campos) {
-    if (cabe(c) && c.Largura && c.Tipo !== 'texto_rico' && c.Tipo !== 'arquivo') colunas.push(c);
-  }
-  for (const c of secao.Campos) {
-    if (cabe(c) && !LONGOS.has(c.Tipo)) colunas.push(c);
-  }
-  // Mantém a ordem do modelo depois do principal
-  return [colunas[0], ...colunas.slice(1).sort((a, b) => secao.Campos.indexOf(a) - secao.Campos.indexOf(b))]
-    .filter((c): c is PeCampoRegistro => !!c);
-}
-
-/** Largura do campo no formulário: estreita (2 de 6 colunas), média (3 de 6) ou larga (a linha inteira). */
 export type LarguraNoFormulario = 'estreita' | 'media' | 'larga';
 
-/** Texto curto até este tamanho cabe em meia linha; maior (ou sem limite, que vale 200), na linha inteira. */
-const TEXTO_CURTO_MEIA_LINHA = 100;
+/** Texto curto até este tamanho cabe ao lado de outros campos; maior, na linha inteira. */
+const TEXTO_CURTO_LADO_A_LADO = 100;
 
 /**
  * Tipos que ocupam sempre a linha inteira no formulário, qualquer que seja a
@@ -355,10 +327,11 @@ const LINHA_INTEIRA_NO_FORMULARIO: ReadonlySet<string> = new Set([
 
 /**
  * Largura do campo no formulário. Texto longo, texto rico, lista múltipla, ligações
- * e arquivo: sempre a linha inteira. Os demais: a `Largura` do modelo (a mesma das
- * colunas da tabela), senão a do tipo: data, número, valor em reais, percentual, sim
- * ou não e calculado, estreita; lista e texto curto com limite pequeno, média; texto
- * curto com limite grande, a linha inteira.
+ * e arquivo: sempre a linha inteira. Os demais: a `Largura` do modelo, senão a do
+ * tipo: data, número, valor em reais, percentual e calculado, estreita; lista, sim
+ * ou não e texto curto (sem limite ou com limite pequeno), média; texto curto com
+ * limite grande, a linha inteira. Segunda rodada da SBGP (2026-12-17): campos
+ * curtos lado a lado (o ato de designação cabe numa linha).
  */
 export function larguraNoFormulario(campo: Pick<PeCampoRegistro, 'Largura' | 'Tipo' | 'Config'>): LarguraNoFormulario {
   if (LINHA_INTEIRA_NO_FORMULARIO.has(campo.Tipo)) return 'larga';
@@ -368,26 +341,17 @@ export function larguraNoFormulario(campo: Pick<PeCampoRegistro, 'Largura' | 'Ti
     case 'numero':
     case 'moeda':
     case 'percentual':
-    case 'sim_nao':
     case 'calculado':
       return 'estreita';
     case 'lista':
+    case 'sim_nao':
       return 'media';
     case 'texto_curto': {
       const max = campo.Config?.max;
-      return typeof max === 'number' && max > 0 && max <= TEXTO_CURTO_MEIA_LINHA ? 'media' : 'larga';
+      return typeof max === 'number' && max > TEXTO_CURTO_LADO_A_LADO ? 'larga' : 'media';
     }
     default:
       return 'larga';
-  }
-}
-
-/** Largura da coluna pela configuração do campo (classes que o projeto já usa). */
-export function classeLargura(campo: PeCampoRegistro): string {
-  switch (campo.Largura) {
-    case 'estreita': return 'w-24';
-    case 'media': return 'w-32';
-    default: return '';
   }
 }
 
@@ -523,6 +487,26 @@ export function erroDoCampo(campo: PeCampoRegistro, valor: unknown, vinculos?: P
   }
 }
 
+// ── Campos que dependem de outro ─────────────────────────────────────────────
+
+/**
+ * Segunda rodada da SBGP (2026-12-17, D1): campos que só valem quando outro campo sim/não da mesma seção está "Sim"
+ * (a classificação de risco prevista da contratação só quando ela envolve IA). Pela chave do campo, a do outro.
+ */
+const CAMPOS_CONDICIONAIS: Readonly<Record<string, string>> = { classificacao_ia: 'envolve_ia' };
+
+/** O campo de quem este depende, quando a seção tem os dois (senão, null). */
+export function campoDoQualDepende(secao: Pick<PeSecaoDoDono, 'Campos'>, campo: Pick<PeCampoRegistro, 'Chave'>): PeCampoRegistro | null {
+  const chave = CAMPOS_CONDICIONAIS[campo.Chave];
+  return chave ? secao.Campos.find(c => c.Chave === chave && c.Tipo === 'sim_nao') ?? null : null;
+}
+
+/** O campo não vale agora: o campo de que ele depende não está "Sim" (a tela não o mostra para preencher e ele vai vazio). */
+export function campoInativo(secao: Pick<PeSecaoDoDono, 'Campos'>, campo: Pick<PeCampoRegistro, 'Chave'>, valores: Record<string, unknown>): boolean {
+  const outro = campoDoQualDepende(secao, campo);
+  return !!outro && valores[outro.Chave] !== true;
+}
+
 // ── Estado da tela e corpo do envio ──────────────────────────────────────────
 
 export interface EstadoRegistro {
@@ -591,7 +575,10 @@ export function montarForm(secao: PeSecaoDoDono, estado: EstadoRegistro, _origin
   const Vinculos: Record<string, number[]> = {};
   for (const campo of secao.Campos) {
     const chave = campo.Chave;
-    if (ehLigacao(campo.Tipo)) {
+    if (campoInativo(secao, campo, estado.valores)) {
+      // Campo que só vale com outro respondido "Sim": sem isso, vai vazio
+      Dados[chave] = null;
+    } else if (ehLigacao(campo.Tipo)) {
       Vinculos[chave] = (estado.vinculos[chave] ?? []).map(v => v.RegistroId);
     } else if (campo.Tipo === 'texto_rico') {
       Dados[chave] = docParaEnvio(estado.valores[chave]);

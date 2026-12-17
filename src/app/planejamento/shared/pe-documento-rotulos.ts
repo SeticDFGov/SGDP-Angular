@@ -138,7 +138,7 @@ export function secaoDoMarcador(chave: string): string | null {
   return null;
 }
 
-/** Os passos do modelo inicial onde se preenchem as aprovações e a publicação (3.10, 3.11 e 3.12 no Avançado). */
+/** Os passos do modelo inicial onde se preenchem as aprovações e a publicação (3.9, 3.10 e 3.11 no Avançado desde a segunda rodada da SBGP). */
 const PASSO_APROVACAO_SGTIC = 'planejamento.aprovacao-sgtic';
 const PASSO_DELIBERACAO_CGTIC = 'planejamento.deliberacao-cgtic';
 const PASSO_PUBLICACAO = 'planejamento.publicacao';

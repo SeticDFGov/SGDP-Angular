@@ -65,7 +65,8 @@ const confirmarSaida: CanDeactivateFn<ComMudancasPendentes> = (tela, _rota, _est
  *   parâmetro): as seções do PDTIC com os componentes genéricos de registros, o
  *   "não se aplica" (do passo, da seção e do campo) e os avisos (E4); no passo do
  *   documento, a prévia editável, o PDF e as versões (E5); no passo da metodologia
- *   (ou num passo do tipo fluxo), o editor dos fluxos (E6).
+ *   (ou num passo do tipo fluxo), as figuras dos fluxos (E6; desde a segunda
+ *   rodada da SBGP, sem o editor: o órgão envia a figura dele no lugar).
  * - `consolidado` e `pdtics`: as planilhas consolidadas de todos os órgãos e a
  *   lista dos PDTICs para abrir o passo a passo de um órgão (E4; papéis globais e
  *   admin do SGDP). O endereço antigo da lista (`comentarios`, quando ela servia
