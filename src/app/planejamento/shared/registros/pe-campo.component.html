@@ -8,24 +8,27 @@
   <!-- Um controle só, com o rótulo ligado. A ajuda fica embaixo do controle: assim os controles
        da mesma linha da grade ficam alinhados, com ou sem ajuda (F1, C27) -->
   <ng-container *ngIf="simples">
-    <label [for]="idBase" class="block text-sm font-semibold text-gray-800">
-      {{ campo.Rotulo }}<ng-container *ngIf="campo.Obrigatorio"><span class="text-red-600" aria-hidden="true"> *</span><span class="sr-only"> (obrigatório)</span></ng-container>
-    </label>
+    <div class="flex items-start gap-1">
+      <label [for]="idBase" class="block text-sm font-semibold text-gray-800">
+        {{ campo.Rotulo }}<ng-container *ngIf="campo.Obrigatorio"><span class="text-red-600" aria-hidden="true"> *</span><span class="sr-only"> (obrigatório)</span></ng-container>
+      </label>
+      <ng-container *ngTemplateOutlet="botaoAjuda"></ng-container>
+    </div>
 
-    <div class="mt-1">
+    <div class="mt-0.5">
       <!-- Texto curto (com a máscara do número do SEI ou o endereço de internet, quando o modelo pede) -->
       <input *ngIf="campo.Tipo === 'texto_curto'" #campoTexto [id]="idBase" [attr.type]="formato === 'url' ? 'url' : 'text'"
              [attr.inputmode]="formato === 'sei' ? 'numeric' : null" [attr.maxlength]="formato === 'sei' ? tamanhoSei : null"
              [attr.placeholder]="formato === 'sei' ? '00000-00000000/0000-00' : null" [attr.autocomplete]="formato ? 'off' : null"
              [ngModel]="valor" (ngModelChange)="mudarTexto($event, campoTexto)"
              [attr.aria-describedby]="descritores" [attr.aria-invalid]="erro ? true : null" [attr.aria-required]="campo.Obrigatorio || null"
-             class="w-full px-3 py-2 border rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+             class="w-full px-3 py-1.5 border rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
              [ngClass]="erro ? 'border-red-500' : 'border-gray-300'" />
 
       <!-- Texto longo -->
       <textarea *ngIf="campo.Tipo === 'texto_longo'" [id]="idBase" rows="4" [ngModel]="valor" (ngModelChange)="mudar($event)"
                 [attr.aria-describedby]="descritores" [attr.aria-invalid]="erro ? true : null" [attr.aria-required]="campo.Obrigatorio || null"
-                class="w-full px-3 py-2 border rounded-md text-sm resize-y focus:outline-none focus:ring-2 focus:ring-blue-500"
+                class="w-full px-3 py-1.5 border rounded-md text-sm resize-y focus:outline-none focus:ring-2 focus:ring-blue-500"
                 [ngClass]="erro ? 'border-red-500' : 'border-gray-300'"></textarea>
 
       <!-- Número, valor em reais e percentual: texto no jeito brasileiro -->
@@ -34,7 +37,7 @@
         <input [id]="idBase" type="text" [attr.inputmode]="inteiro ? 'numeric' : 'decimal'" [ngModel]="valor" (ngModelChange)="mudar($event)"
                (blur)="arrumarNumero()"
                [attr.aria-describedby]="descritores" [attr.aria-invalid]="erro ? true : null" [attr.aria-required]="campo.Obrigatorio || null"
-               class="w-full min-w-0 px-3 py-2 border rounded-md text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-blue-500"
+               class="w-full min-w-0 px-3 py-1.5 border rounded-md text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-blue-500"
                [ngClass]="erro ? 'border-red-500' : 'border-gray-300'" />
         <span *ngIf="campo.Tipo === 'percentual'" class="text-sm text-gray-600" aria-hidden="true">%</span>
         <span *ngIf="unidade" class="text-sm text-gray-600" aria-hidden="true">{{ unidade }}</span>
@@ -43,13 +46,13 @@
       <!-- Data (a de decisão não passa de hoje, quando o modelo pede) -->
       <input *ngIf="campo.Tipo === 'data'" [id]="idBase" type="date" [attr.max]="maximoData" [ngModel]="valor" (ngModelChange)="mudar($event)"
              [attr.aria-describedby]="descritores" [attr.aria-invalid]="erro ? true : null" [attr.aria-required]="campo.Obrigatorio || null"
-             class="w-full px-3 py-2 border rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+             class="w-full px-3 py-1.5 border rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
              [ngClass]="erro ? 'border-red-500' : 'border-gray-300'" />
 
       <!-- Lista: uma opção -->
       <select *ngIf="campo.Tipo === 'lista'" [id]="idBase" [ngModel]="valor" (ngModelChange)="mudar($event)"
               [attr.aria-describedby]="descritores" [attr.aria-invalid]="erro ? true : null" [attr.aria-required]="campo.Obrigatorio || null"
-              class="w-full px-3 py-2 border rounded-md text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+              class="w-full px-3 py-1.5 border rounded-md text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
               [ngClass]="erro ? 'border-red-500' : 'border-gray-300'">
         <option value="">{{ campo.Obrigatorio ? 'Escolha uma opção' : 'Nenhuma (deixar em branco)' }}</option>
         <option *ngFor="let o of opcoes; trackBy: porValor" [value]="o.Valor">{{ o.Rotulo }}</option>
@@ -79,20 +82,19 @@
         <p *ngIf="erroArquivo" [id]="idBase + '-erro-arquivo'" role="alert" class="text-xs text-red-600 mt-1">{{ erroArquivo }}</p>
       </ng-container>
     </div>
-    <div *ngIf="temAjuda" [id]="idBase + '-ajuda'" class="mt-1">
-      <p *ngIf="ajuda" class="text-xs text-gray-600 leading-relaxed">{{ ajuda }}</p>
-      <p *ngIf="dica" class="text-xs text-gray-500 italic">{{ dica }}</p>
-    </div>
+    <ng-container *ngTemplateOutlet="textoAjuda"></ng-container>
     <p *ngIf="tamanhoPerto as t" [id]="idBase + '-tamanho'" class="text-xs text-gray-600 mt-0.5">{{ t }}</p>
   </ng-container>
 
   <!-- Sim ou não e lista múltipla: grupo com legenda -->
-  <fieldset *ngIf="grupo" [id]="idBase" tabindex="-1" [attr.aria-describedby]="descritores">
+  <!-- O nome do grupo é só o rótulo (o botão de ajuda fica na legenda, mas fora do nome) -->
+  <fieldset *ngIf="grupo" [id]="idBase" tabindex="-1" [attr.aria-describedby]="descritores" [attr.aria-labelledby]="idBase + '-legenda'">
     <legend class="block text-sm font-semibold text-gray-800">
-      {{ campo.Rotulo }}<ng-container *ngIf="campo.Obrigatorio"><span class="text-red-600" aria-hidden="true"> *</span><span class="sr-only"> (obrigatório)</span></ng-container>
+      <span [id]="idBase + '-legenda'">{{ campo.Rotulo }}<ng-container *ngIf="campo.Obrigatorio"><span class="text-red-600" aria-hidden="true"> *</span><span class="sr-only"> (obrigatório)</span></ng-container></span>
+      <ng-container *ngTemplateOutlet="botaoAjuda"></ng-container>
     </legend>
 
-    <div *ngIf="campo.Tipo === 'sim_nao'" class="flex flex-wrap items-center gap-4 mt-1">
+    <div *ngIf="campo.Tipo === 'sim_nao'" class="flex flex-wrap items-center gap-4 mt-0.5">
       <label class="inline-flex items-center gap-1.5 text-sm text-gray-800">
         <input type="radio" class="w-4 h-4" [name]="idBase + '-resposta'" [checked]="valor === true" (change)="mudar(true)" /> Sim
       </label>
@@ -114,10 +116,7 @@
       </label>
       <p *ngIf="opcoes.length === 0 && marcadosInativos.length === 0" class="text-xs text-gray-600">Esta lista ainda não tem opções. Fale com o administrador do módulo.</p>
     </div>
-    <div *ngIf="temAjuda" [id]="idBase + '-ajuda'" class="mt-1">
-      <p *ngIf="ajuda" class="text-xs text-gray-600 leading-relaxed">{{ ajuda }}</p>
-      <p *ngIf="dica" class="text-xs text-gray-500 italic">{{ dica }}</p>
-    </div>
+    <ng-container *ngTemplateOutlet="textoAjuda"></ng-container>
   </fieldset>
 
   <!-- Calculado: só leitura (o id recebe o foco quando o servidor aponta erro aqui) -->
@@ -129,19 +128,35 @@
 
   <!-- Texto com formatação: o editor (carregado só quando o campo aparece), com o rótulo ligado por aria-labelledby -->
   <ng-container *ngIf="rico">
-    <p [id]="idBase + '-rotulo'" (click)="focarTexto()" class="block text-sm font-semibold text-gray-800">
-      {{ campo.Rotulo }}<ng-container *ngIf="campo.Obrigatorio"><span class="text-red-600" aria-hidden="true"> *</span><span class="sr-only"> (obrigatório)</span></ng-container>
-    </p>
-    <div class="mt-1">
+    <div class="flex items-start gap-1">
+      <p [id]="idBase + '-rotulo'" (click)="focarTexto()" class="block text-sm font-semibold text-gray-800">
+        {{ campo.Rotulo }}<ng-container *ngIf="campo.Obrigatorio"><span class="text-red-600" aria-hidden="true"> *</span><span class="sr-only"> (obrigatório)</span></ng-container>
+      </p>
+      <ng-container *ngTemplateOutlet="botaoAjuda"></ng-container>
+    </div>
+    <div class="mt-0.5">
       <app-pe-editor-texto-rico [valor]="valor" [idBase]="idBase" [idRotulo]="idBase + '-rotulo'" [rotulo]="campo.Rotulo"
                                 [descritores]="descritores" [invalido]="!!erro" [obrigatorio]="campo.Obrigatorio"
                                 (valorChange)="mudar($event)"></app-pe-editor-texto-rico>
     </div>
-    <div *ngIf="temAjuda" [id]="idBase + '-ajuda'" class="mt-1">
-      <p *ngIf="ajuda" class="text-xs text-gray-600 leading-relaxed">{{ ajuda }}</p>
-      <p *ngIf="dica" class="text-xs text-gray-500 italic">{{ dica }}</p>
-    </div>
+    <ng-container *ngTemplateOutlet="textoAjuda"></ng-container>
   </ng-container>
 
   <p *ngIf="erro && !ligacao" [id]="idBase + '-erro'" class="text-xs text-red-600 mt-1">{{ erro }}</p>
 </div>
+
+<!-- Segunda rodada da SBGP (2026-12-17): a ajuda do campo fica em dica. O botão (com o texto no title, para o mouse)
+     mostra e esconde; escondida, ela continua ligada ao campo por aria-describedby e o leitor de tela a lê -->
+<ng-template #botaoAjuda>
+  <button *ngIf="temAjuda" type="button" (click)="ajudaAberta = !ajudaAberta" [attr.aria-expanded]="ajudaAberta"
+          [attr.aria-controls]="idBase + '-ajuda'" [attr.aria-label]="'Ajuda: ' + campo.Rotulo" [title]="textoDaAjuda"
+          class="shrink-0 text-gray-500 hover:text-gray-900">
+    <span class="material-icons text-sm" aria-hidden="true">help_outline</span>
+  </button>
+</ng-template>
+<ng-template #textoAjuda>
+  <div *ngIf="temAjuda" [id]="idBase + '-ajuda'" class="mt-0.5" [class.sr-only]="!ajudaAberta">
+    <p *ngIf="ajuda" class="text-xs text-gray-600 leading-relaxed">{{ ajuda }}</p>
+    <p *ngIf="dica" class="text-xs text-gray-500 italic">{{ dica }}</p>
+  </div>
+</ng-template>

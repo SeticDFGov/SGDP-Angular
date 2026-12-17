@@ -8,7 +8,7 @@ import { PeCampoRegistro, PeRegistro, PeSecaoDoDono, PeVinculo } from '../../../
 import { PeFonteRegistros } from '../../services/pe-registros.service';
 import { mensagemErroPe } from '../pe-erros';
 import { PeCampoComponent } from './pe-campo.component';
-import { EstadoRegistro, erroDoCampo, errosDoServidor, estadoInicial, larguraNoFormulario, montarForm } from './pe-valores';
+import { EstadoRegistro, campoInativo, erroDoCampo, errosDoServidor, estadoInicial, larguraNoFormulario, montarForm } from './pe-valores';
 
 interface ErroListado {
   chave: string;
@@ -23,22 +23,35 @@ const SEM_MARCAS: ReadonlySet<string> = new Set();
 const CLASSE_CELULA = { estreita: 'pe-campo-estreita', media: 'pe-campo-media', larga: 'pe-campo-larga' } as const;
 
 /**
- * Os campos em grade (só leiaute, sem cor: os temas não mudam). No celular, um por
- * linha; a partir de 40rem, 6 colunas (estreito ocupa 2, médio 3, largo a linha
- * inteira) ou, no painel lateral da tabela, 2 colunas (estreito e médio ocupam 1).
- * A ordem do DOM é a do modelo (sem reordenar nem encaixar): o Tab e o leitor de
- * tela seguem o modelo, e o campo que não cabe vai para a linha seguinte. Tudo
- * alinhado no alto da célula.
+ * Os campos em grade (só leiaute, sem cor: os temas não mudam), pela largura do
+ * próprio formulário (consulta de contêiner), não da janela: a árvore de passos ao
+ * lado tira espaço. Num formulário estreito, um por linha; a partir de 28rem, 6
+ * colunas (estreito 2, médio 3, largo a linha inteira); a partir de 40rem, 12
+ * colunas (estreito 2, médio 3: até quatro campos curtos lado a lado; segunda rodada
+ * da SBGP, 2026-12-17). No painel lateral da tabela, 2 colunas. A ordem do DOM é a
+ * do modelo (sem reordenar nem encaixar): o Tab e o leitor de tela seguem o
+ * modelo, e o campo que não cabe vai para a linha seguinte.
  */
+/**
+ * A regra de consulta de contêiner montada aos pedaços: escrita inteira, o Tailwind
+ * (que lê também este arquivo) a toma por uma classe e põe uma regra a mais no CSS
+ * inicial.
+ */
+const CONSULTA = '@' + 'container';
+
 const CSS_GRADE = `
-.pe-grade-campos { display: grid; grid-template-columns: minmax(0, 1fr); column-gap: 1rem; row-gap: 1.25rem; align-items: start; }
-@media (min-width: 40rem) {
+:host { container-type: inline-size; }
+.pe-grade-campos { display: grid; grid-template-columns: minmax(0, 1fr); column-gap: 1rem; row-gap: 0.75rem; align-items: start; }
+${CONSULTA} (min-width: 28rem) {
   .pe-grade-campos { grid-template-columns: repeat(6, minmax(0, 1fr)); }
   .pe-campo-estreita { grid-column: span 2 / span 2; }
   .pe-campo-media { grid-column: span 3 / span 3; }
   .pe-campo-larga { grid-column: 1 / -1; }
   .pe-grade-painel { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .pe-grade-painel > .pe-campo-estreita, .pe-grade-painel > .pe-campo-media { grid-column: span 1 / span 1; }
+}
+${CONSULTA} (min-width: 40rem) {
+  .pe-grade-campos:not(.pe-grade-painel) { grid-template-columns: repeat(12, minmax(0, 1fr)); }
 }
 `;
 
@@ -82,6 +95,8 @@ export class PeRegistroEdicaoComponent implements OnChanges, AfterViewChecked, O
   @Input() prefixoId = 'pe-reg';
   @Input() rotuloSalvar = 'Salvar';
   @Input() mostrarCancelar = false;
+  /** Texto curto ao lado do botão de salvar ("Salvo em ... por ..."), para não gastar uma linha a mais. */
+  @Input() rodape: string | null = null;
   /** No painel lateral da tabela: até 2 campos por linha. */
   @Input() emPainel = false;
   /** Campo a campo: os campos marcados "não se aplica" (pela chave). */
@@ -140,10 +155,6 @@ export class PeRegistroEdicaoComponent implements OnChanges, AfterViewChecked, O
 
   get novo(): boolean {
     return !this.registro;
-  }
-
-  get temObrigatorio(): boolean {
-    return this.secao.Campos.some(c => c.Obrigatorio);
   }
 
   get listaErros(): ErroListado[] {
@@ -270,11 +281,16 @@ export class PeRegistroEdicaoComponent implements OnChanges, AfterViewChecked, O
     const erros: Record<string, string> = {};
     for (const campo of this.secao.Campos) {
       // O campo marcado "não se aplica" não é pedido nem conferido
-      if (this.camposNsa.has(campo.Chave)) continue;
+      if (this.camposNsa.has(campo.Chave) || this.inativo(campo)) continue;
       const erro = erroDoCampo(campo, this.estado.valores[campo.Chave], this.estado.vinculos[campo.Chave]);
       if (erro) erros[campo.Chave] = erro;
     }
     return erros;
+  }
+
+  /** Segunda rodada da SBGP: o campo que só vale com outro "Sim" (a classificação de IA da contratação) some sem ele. */
+  inativo(campo: PeCampoRegistro): boolean {
+    return campoInativo(this.secao, campo, this.estado.valores);
   }
 
   private marcarSujo(sujo: boolean): void {

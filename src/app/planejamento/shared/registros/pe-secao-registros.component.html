@@ -1,7 +1,7 @@
 <!-- Sem título (a seção única do passo: o título do passo já diz), a região leva o nome de quem a tela indicar
      (rotuladoPor) ou o da seção, e o próprio quadro recebe o foco que iria ao título. Marcada "não se aplica"
      (campo a campo), a seção recolhe e fica cinza -->
-<section class="rounded-lg p-6" [ngClass]="secaoNsa ? 'bg-gray-50 border border-gray-200' : 'bg-white shadow'"
+<section class="rounded-lg" [ngClass]="[classeDoQuadro, rotuloDiscreto ? 'p-5' : 'p-6']"
          [attr.aria-labelledby]="dados ? (semTitulo ? rotuladoPor : idTitulo) : null"
          [attr.aria-label]="dados && semTitulo && !rotuladoPor ? dados.Secao.Titulo : null"
          [attr.id]="dados && semTitulo ? idTitulo : null" [attr.tabindex]="dados && semTitulo ? -1 : null">
@@ -13,27 +13,40 @@
   </div>
 
   <ng-container *ngIf="dados as d">
-    <div *ngIf="!semTitulo || (d.Secao.Ajuda && !secaoNsa) || planilha || mostraNsaSecao" class="flex flex-col md:flex-row md:justify-between gap-3"
-         [ngClass]="secaoNsa ? 'mb-3' : 'mb-4'">
+    <div *ngIf="!semTitulo || (d.Secao.Ajuda && !secaoNsa) || mostraNotaObrigatorios || planilha || mostraNsaSecao" class="flex flex-col md:flex-row md:justify-between gap-3"
+         [ngClass]="secaoNsa || rotuloDiscreto ? 'mb-3' : 'mb-4'">
       <div *ngIf="!semTitulo" class="min-w-0">
         <div class="flex flex-wrap items-center gap-2">
-          <h2 [id]="idTitulo" tabindex="-1" class="text-base font-semibold" [ngClass]="secaoNsa ? 'text-gray-600' : 'text-gray-900'">{{ d.Secao.Titulo }}</h2>
-          <span *ngIf="situacao" class="inline-flex items-center px-2 py-0.5 rounded-full border text-xs font-semibold whitespace-nowrap"
+          <!-- Rótulo discreto (passo do PDTIC com várias seções): sem o selo; a obrigatória leva o asterisco -->
+          <h2 *ngIf="rotuloDiscreto; else tituloCheio" [id]="idTitulo" tabindex="-1" class="text-sm font-semibold"
+              [ngClass]="secaoNsa ? 'text-gray-600' : 'text-gray-700'">
+            {{ d.Secao.Titulo }}<ng-container *ngIf="situacao === 'obrigatorio' && d.PodeEditar"><span class="text-red-600" aria-hidden="true"> *</span><span class="sr-only"> (seção obrigatória)</span></ng-container>
+            <span *ngIf="complementoRotulo" class="font-normal text-gray-600"> · {{ complementoRotulo }}</span>
+          </h2>
+          <ng-template #tituloCheio>
+            <h2 [id]="idTitulo" tabindex="-1" class="text-base font-semibold" [ngClass]="secaoNsa ? 'text-gray-600' : 'text-gray-900'">{{ d.Secao.Titulo }}</h2>
+          </ng-template>
+          <span *ngIf="situacao && !rotuloDiscreto" class="inline-flex items-center px-2 py-0.5 rounded-full border text-xs font-semibold whitespace-nowrap"
                 [ngClass]="situacao === 'obrigatorio' ? 'bg-blue-50 text-blue-800 border-blue-200' : 'bg-gray-50 text-gray-600 border-gray-200'">
             {{ situacao === 'obrigatorio' ? 'Seção obrigatória' : 'Seção opcional' }}
           </span>
         </div>
         <p *ngIf="d.Secao.Ajuda && !secaoNsa" class="text-sm text-gray-600 leading-relaxed mt-0.5">{{ d.Secao.Ajuda }}</p>
+        <p *ngIf="mostraNotaObrigatorios" class="text-xs text-gray-600 mt-0.5">Os campos com <span class="text-red-600" aria-hidden="true">*</span><span class="sr-only">asterisco</span> são obrigatórios.</p>
       </div>
       <!-- Sem o título, a ajuda da seção continua -->
-      <p *ngIf="semTitulo && d.Secao.Ajuda && !secaoNsa" class="min-w-0 text-sm text-gray-600 leading-relaxed">{{ d.Secao.Ajuda }}</p>
+      <div *ngIf="semTitulo && ((d.Secao.Ajuda && !secaoNsa) || mostraNotaObrigatorios)" class="min-w-0">
+        <p *ngIf="d.Secao.Ajuda && !secaoNsa" class="text-sm text-gray-600 leading-relaxed">{{ d.Secao.Ajuda }}</p>
+        <p *ngIf="mostraNotaObrigatorios" class="text-xs text-gray-600 mt-0.5">Os campos com <span class="text-red-600" aria-hidden="true">*</span><span class="sr-only">asterisco</span> são obrigatórios.</p>
+      </div>
       <div *ngIf="planilha || mostraNsaSecao" class="flex flex-wrap items-start gap-2 shrink-0">
         <!-- Campo a campo: a seção opcional que não se aplica ao órgão (grava na hora; "Desfazer" volta) -->
         <button *ngIf="mostraNsaSecao" type="button" [id]="idNsaSecao" (click)="marcarNsa(null, true)"
                 [attr.aria-disabled]="marcandoNsa !== null || null" [attr.aria-label]="'Não se aplica: ' + d.Secao.Titulo"
                 title="A seção deixa de ser pedida neste PDTIC e não sai no documento."
-                class="inline-flex items-center gap-1 px-3 py-1.5 rounded-md border border-gray-300 bg-white text-sm text-gray-700 hover:bg-gray-50 whitespace-nowrap">
-          <span class="material-icons text-base" aria-hidden="true">block</span> {{ marcandoNsa === '' ? 'Gravando...' : 'Não se aplica' }}
+                class="inline-flex items-center gap-1 text-xs text-gray-600 hover:text-gray-900 whitespace-nowrap">
+          <span class="material-icons text-sm" aria-hidden="true">block</span>
+          <span class="underline">{{ marcandoNsa === '' ? 'Gravando...' : 'Não se aplica' }}</span>
         </button>
         <ng-container *ngIf="planilha">
           <button type="button" (click)="baixarPlanilha('xlsx')" [attr.aria-disabled]="baixando !== null || null"
@@ -73,7 +86,7 @@
       <app-pe-tabela-registros *ngIf="d.Secao.Tipo === 'tabela'" [dados]="d" [fonte]="fonte" [prefixoId]="prefixoId" [avisarSalvo]="avisarSalvo"
                                [camposNsa]="camposNsa" [podeMarcarNsa]="podeMarcarNsa" [marcandoNsa]="marcandoNsa"
                                (marcarNsa)="marcarNsa($event.campo, $event.marcar)"
-                               [rotuloItem]="rotuloItem" (mudou)="aoMudar($event)" (alterado)="aoAlterar($event)"></app-pe-tabela-registros>
+                               [rotuloItem]="rotuloItem" [recargaLigacoes]="recargaLigacoes" [compacto]="compacto" (mudou)="aoMudar($event)" (alterado)="aoAlterar($event)"></app-pe-tabela-registros>
     </ng-template>
   </ng-container>
 </section>

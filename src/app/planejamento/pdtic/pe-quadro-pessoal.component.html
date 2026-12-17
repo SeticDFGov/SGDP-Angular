@@ -1,0 +1,69 @@
+<!-- Segunda rodada da SBGP (2026-12-17, item 13): o quadro de pessoal numa frase, com os números no meio -->
+<section aria-labelledby="pe-quadro-titulo" class="bg-white rounded-lg shadow p-6 space-y-4">
+  <h3 id="pe-quadro-titulo" class="text-sm font-semibold text-gray-700">
+    Quadro de pessoal de TIC<ng-container *ngIf="obrigatorio && podeEditar"><span class="text-red-600" aria-hidden="true"> *</span><span class="sr-only"> (obrigatório)</span></ng-container>
+  </h3>
+
+  <p *ngIf="carregando && !dados" role="status" class="text-sm text-gray-600">Carregando o quadro de pessoal...</p>
+  <div *ngIf="erroCarga" role="alert" class="text-sm text-red-700">
+    {{ erroCarga }}
+    <button type="button" (click)="carregar()" class="font-semibold underline">Tentar de novo</button>
+  </div>
+
+  <ng-container *ngIf="dados">
+    <!-- Quem só lê: a frase pronta -->
+    <p *ngIf="!podeEditar" class="text-sm text-gray-800 leading-relaxed">{{ fraseLeitura }}</p>
+
+    <form *ngIf="podeEditar" (submit)="$event.preventDefault(); salvar()" class="space-y-2">
+      <div *ngIf="listaErros.length > 0" class="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+        <p class="font-semibold">Antes de salvar, corrija:</p>
+        <ul class="list-disc ml-5 mt-1">
+          <li *ngFor="let e of listaErros"><button type="button" (click)="focar(e.chave)" class="block text-left underline">{{ e.texto }}</button></li>
+        </ul>
+      </div>
+      <p *ngIf="erroGeral" id="pe-quadro-erro" tabindex="-1" class="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">{{ erroGeral }}</p>
+
+      <p class="text-sm text-gray-800 leading-relaxed">
+        A organização compreende, no momento deste planejamento,
+        <ng-container *ngFor="let p of partes; trackBy: porChave">
+          <input type="text" inputmode="numeric" [id]="idCampo(p.campo)" [value]="valorDe(p.campo)"
+                 (input)="mudar(p.campo, $any($event.target).value)" (blur)="arrumar(p.campo)"
+                 [attr.aria-label]="p.campo.Rotulo + (p.campo.Obrigatorio ? ' (obrigatório)' : '')"
+                 [attr.aria-invalid]="erros[p.campo.Chave] ? true : null" [attr.aria-describedby]="erros[p.campo.Chave] ? 'pe-quadro-erro-' + p.campo.Chave : null"
+                 class="w-16 px-2 py-0.5 border rounded-md text-right"
+                 [ngClass]="erros[p.campo.Chave] ? 'border-red-500' : 'border-gray-300'" />
+          {{ p.depois }}{{ p.ultimo ? '.' : (p.penultimo ? ' e' : ',') }}
+        </ng-container>
+      </p>
+      <!-- A mensagem de cada número fica fora da frase, ligada ao campo -->
+      <ng-container *ngFor="let p of partes; trackBy: porChave">
+        <p *ngIf="erros[p.campo.Chave] as e" [id]="'pe-quadro-erro-' + p.campo.Chave" class="text-xs text-red-600">{{ p.campo.Rotulo }}: {{ e }}</p>
+      </ng-container>
+
+      <div class="flex flex-wrap items-center justify-end gap-2">
+        <button type="submit" [attr.aria-disabled]="salvando || null"
+                class="inline-flex items-center gap-1 px-3 py-1.5 rounded-md text-sm font-semibold"
+                [ngClass]="sujo || !registro ? 'bg-blue-600 text-white hover:bg-blue-700' : 'border border-gray-300 bg-white text-gray-700'">
+          <span class="material-icons text-base" aria-hidden="true">save</span> {{ salvando ? 'Salvando...' : 'Salvar o quadro' }}
+        </button>
+      </div>
+    </form>
+
+    <!-- "Assim distribuídos": a tabela opcional por unidade -->
+    <div *ngIf="comUnidades" class="border-t border-gray-100 pt-3">
+      <button type="button" (click)="unidadesAbertas = !unidadesAbertas" [attr.aria-expanded]="unidadesAbertas" aria-controls="pe-quadro-unidades"
+              class="inline-flex items-center gap-1 text-sm font-semibold text-blue-700 hover:underline">
+        <span class="material-icons text-base" aria-hidden="true">{{ unidadesAbertas ? 'expand_less' : 'expand_more' }}</span>
+        Assim distribuídos (por unidade)
+      </button>
+      <div id="pe-quadro-unidades" [hidden]="!unidadesAbertas" class="mt-2">
+        <app-pe-secao-registros [fonte]="fonte" [secaoChave]="secaoUnidades" [situacao]="situacaoUnidades" [planilha]="false"
+                                rotuloItem="unidade" [avisoLeitura]="avisoLeitura" [semAvisoLeitura]="semAvisoLeitura"
+                                [rotuloDiscreto]="true" [notaObrigatorios]="false" [recargaLigacoes]="recargaLigacoes"
+                                [avisarSalvo]="avisarSalvo" classeQuadro="border border-gray-200"
+                                (mudou)="mudou.emit(secaoUnidades)" (alterado)="alterado.emit({ secao: secaoUnidades, sujo: $event })"
+                                (registros)="aoCarregarUnidades($event)"></app-pe-secao-registros>
+      </div>
+    </div>
+  </ng-container>
+</section>

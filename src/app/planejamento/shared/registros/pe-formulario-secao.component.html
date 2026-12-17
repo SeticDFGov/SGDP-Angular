@@ -1,10 +1,8 @@
 <ng-container *ngIf="dados.PodeEditar; else leitura">
-  <p *ngIf="!registro" class="text-sm text-gray-600 mb-4">Este formulário ainda não foi preenchido.</p>
-  <!-- O botão diz sempre "Salvar" (2026-12-03) -->
-  <app-pe-registro-edicao [secao]="dados.Secao" [registro]="registro" [fonte]="fonte" [prefixoId]="prefixoId"
+  <!-- O botão diz sempre "Salvar" (2026-12-03); quem salvou e quando fica ao lado dele (2026-12-17) -->
+  <app-pe-registro-edicao [secao]="dados.Secao" [registro]="registro" [fonte]="fonte" [prefixoId]="prefixoId" [rodape]="auditoria"
                           [camposNsa]="camposNsa" [podeMarcarNsa]="podeMarcarNsa" [marcandoNsa]="marcandoNsa" (marcarNsa)="marcarNsa.emit($event)"
                           (salvou)="aoSalvar($event)" (alterado)="alterado.emit($event)" (conflito)="aoConflito($event)"></app-pe-registro-edicao>
-  <p *ngIf="auditoria as a" class="text-xs text-gray-500 mt-3">{{ a }}</p>
 </ng-container>
 
 <ng-template #leitura>

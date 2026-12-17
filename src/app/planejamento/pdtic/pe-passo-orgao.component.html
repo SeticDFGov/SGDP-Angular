@@ -1,49 +1,39 @@
 <div citaPlanejamento class="tela-pgia max-w-5xl mx-auto space-y-5">
   <ng-container *ngIf="passo as p">
 
-    <!-- O passo -->
-    <div class="bg-white rounded-lg shadow p-6">
-      <p *ngIf="siglaOrgao" class="text-xs font-semibold uppercase tracking-wide text-purple-700">PDTIC · {{ siglaOrgao }}</p>
-      <!-- O título com o número do passo (2026-12-03) -->
-      <h2 id="pe-passo-titulo" tabindex="-1" class="text-xl font-bold text-gray-900 mt-0.5">{{ p.Numero }} {{ p.Titulo }}</h2>
+    <!-- Segunda rodada da SBGP (2026-12-17): o cabeçalho do passo saiu (o título e a situação estão na árvore). O título
+         fica para o leitor de tela (recebe o foco e dá nome às regiões); no lugar do cabeçalho, uma barra compacta com a
+         validação da equipe, a frase dos obrigatórios (uma vez só na tela) e a planilha XLSX do passo -->
+    <h2 id="pe-passo-titulo" tabindex="-1" class="sr-only">{{ p.Numero }} {{ p.Titulo }}</h2>
 
-      <div class="flex flex-wrap gap-2 mt-3">
-        <span *ngIf="status as s" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-xs font-semibold whitespace-nowrap"
-              [ngClass]="classeStatus(s.estado)">
-          <span class="material-icons text-sm" aria-hidden="true">{{ iconeStatus(s.estado) }}</span>
-          <span><span class="sr-only">Situação do passo: </span>{{ s.texto }}</span>
-        </span>
-        <!-- Com ajuste para o órgão, a situação é a do ajuste, e não a do nível (F1, B15). F3: no modo livre, sem o nível,
-             e sem repetir o "Opcional" do selo da situação -->
-        <span *ngIf="seloSituacaoDoPasso as selo" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-xs font-semibold whitespace-nowrap"
-              [ngClass]="p.Situacao === 'obrigatorio' ? 'bg-blue-50 text-blue-800 border-blue-200' : 'bg-gray-50 text-gray-600 border-gray-200'">
-          {{ selo }}
-        </span>
-        <span *ngIf="p.Travado" title="Um dos nove conteúdos mínimos do PDTIC (art. 12, § 2º): está em todos os níveis."
-              class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-xs font-semibold whitespace-nowrap bg-purple-50 text-purple-800 border-purple-200">
-          <span class="material-icons text-sm" aria-hidden="true">lock</span> Conteúdo mínimo do PDTIC
-        </span>
-        <span *ngIf="p.AjustadoParaOrgao" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-xs font-semibold whitespace-nowrap bg-amber-50 text-amber-900 border-amber-200">
-          <span class="material-icons text-sm" aria-hidden="true">tune</span> Ajustado para este órgão
-        </span>
+    <div *ngIf="mostraBarra" class="bg-white rounded-lg shadow px-4 py-3 space-y-2">
+      <div *ngIf="mostraLinhaDaBarra" class="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <app-pe-validacao-passo *ngIf="pdtic && aceitaValidacao" class="flex-1" [pdticId]="pdtic.Id" [passoId]="p.Id" [numero]="p.Numero"
+                                [andamento]="andamento" [podeEditar]="podeEditarPasso" (mudou)="aoValidar($event)"></app-pe-validacao-passo>
+        <p *ngIf="mostraNotaObrigatorios" class="flex-1 text-xs text-gray-600">Os campos com <span class="text-red-600" aria-hidden="true">*</span><span class="sr-only">asterisco</span> são obrigatórios.</p>
+        <button *ngIf="mostraPlanilha" type="button" (click)="baixarPlanilhaPasso('xlsx')" [attr.aria-disabled]="baixandoPlanilhaPasso !== null || null"
+                [attr.aria-label]="'Baixar os dados do passo ' + p.Numero + ' em planilha XLSX'" [title]="textoPlanilhaPasso"
+                class="ml-auto inline-flex items-center gap-1 px-3 py-1.5 rounded-md border border-gray-300 bg-white text-sm text-gray-700 hover:bg-gray-50 whitespace-nowrap">
+          <span class="material-icons text-base" aria-hidden="true">table_view</span> {{ baixandoPlanilhaPasso === 'xlsx' ? 'Gerando...' : 'Planilha XLSX' }}
+        </button>
       </div>
 
       <!-- O porquê de aguardando, atrasado e feito fora do sistema: em texto, não só na cor -->
-      <p *ngIf="motivoStatus" class="mt-2 text-sm text-gray-700 leading-relaxed">{{ motivoStatus }}</p>
+      <p *ngIf="motivoStatus" class="text-sm text-gray-700 leading-relaxed">{{ motivoStatus }}</p>
 
-      <!-- F3: o passo opcional ainda sem conteúdo não é exigido (quadro neutro, curto, no alto) -->
-      <p *ngIf="opcionalVazio" class="mt-3 flex items-start gap-2 rounded-lg border border-gray-200 bg-gray-50 px-4 py-3 text-sm text-gray-700">
-        <span class="material-icons text-gray-500" aria-hidden="true">add_circle_outline</span>
+      <!-- F3: o passo opcional ainda sem conteúdo não é exigido -->
+      <p *ngIf="opcionalVazio" class="flex items-start gap-2 text-sm text-gray-700">
+        <span class="material-icons text-base text-gray-500" aria-hidden="true">add_circle_outline</span>
         <span>{{ textoOpcional }}</span>
       </p>
 
-      <p *ngIf="temSecoes && pdtic && podeEditarPasso" class="mt-3 text-sm text-gray-600 leading-relaxed">{{ textoPreencher }}</p>
+      <p *ngIf="temSecoes && pdtic && podeEditarPasso && textoPreencher" class="text-sm text-gray-600 leading-relaxed">{{ textoPreencher }}</p>
 
-      <!-- Passo de aprovação (E7): o que registrar e a base legal (ou a atividade do guia) -->
-      <div *ngIf="passoAprovacao" class="mt-3 text-sm text-gray-700 leading-relaxed">
+      <!-- Passo de aprovação (E7): o que registrar -->
+      <div *ngIf="passoAprovacao" class="text-sm text-gray-700 leading-relaxed">
         <p *ngIf="podeEditarPasso">{{ textoAprovacao }}</p>
         <!-- Rodada B: nas aprovações do fechamento, onde está o relatório de resultados que o comitê e a autoridade aprovam -->
-        <p *ngIf="linkRr as l" class="mt-2">
+        <p *ngIf="linkRr as l" class="mt-1">
           O relatório de resultados (RR) está no
           <a [routerLink]="l.rota" [queryParams]="{ passo: l.numero }" data-sem-dica class="font-semibold text-purple-700 underline">passo {{ l.numero }}</a>,
           com a prévia e as versões em PDF.
@@ -52,14 +42,14 @@
 
       <!-- Tipo de passo que esta versão do sistema não conhece (todos os do modelo têm tela) -->
       <ng-container *ngIf="!temTela">
-        <div class="mt-5 flex items-start gap-3 rounded-lg border border-purple-200 bg-purple-50 px-4 py-3">
+        <div class="flex items-start gap-3 rounded-lg border border-purple-200 bg-purple-50 px-4 py-3">
           <span class="material-icons text-purple-700" aria-hidden="true">help_outline</span>
           <div class="text-sm text-gray-800 leading-relaxed">
             <p class="font-semibold text-purple-800">Este passo não tem tela.</p>
             <p class="mt-0.5">O sistema ainda não mostra passos do tipo "{{ rotuloTipo }}". Avise o administrador do módulo.</p>
           </div>
         </div>
-        <a [routerLink]="base" class="inline-flex items-center gap-1.5 mt-5 text-sm font-semibold text-purple-700 hover:underline">
+        <a [routerLink]="base" class="inline-flex items-center gap-1.5 text-sm font-semibold text-purple-700 hover:underline">
           <span class="material-icons text-base" aria-hidden="true">dashboard</span> Voltar à visão geral
         </a>
       </ng-container>
@@ -101,31 +91,28 @@
         </div>
       </div>
 
-      <!-- Passo com fluxos: eles aparecem quando o PDTIC começa -->
+      <!-- Passo com fluxos: as figuras aparecem quando o PDTIC começa -->
       <p *ngIf="temFluxos" class="bg-white rounded-lg shadow p-6 text-sm text-gray-600 leading-relaxed">
-        Os fluxos de trabalho do guia aparecem aqui quando o PDTIC começar.
+        As figuras dos fluxos de trabalho do guia aparecem aqui quando o PDTIC começar.
       </p>
 
       <!-- Prévia do que o passo pede, enquanto o PDTIC não começa -->
       <ng-container *ngIf="temSecoes">
-        <p *ngIf="p.Secoes.length === 0" class="bg-white rounded-lg shadow p-6 text-sm text-gray-600">{{ textoSemSecoes }}</p>
+        <p *ngIf="p.Secoes.length === 0 && !passoIa" class="bg-white rounded-lg shadow p-6 text-sm text-gray-600">{{ textoSemSecoes }}</p>
         <!-- Seção única: sem o título dela (o do passo já diz), e a região leva o nome do passo -->
         <section *ngFor="let s of p.Secoes; trackBy: porId" class="bg-white rounded-lg shadow p-6"
                  [attr.aria-labelledby]="secaoUnica ? 'pe-passo-titulo' : 'pe-previa-' + s.Id">
-          <div *ngIf="!secaoUnica" class="flex flex-wrap items-start justify-between gap-2">
-            <h3 [id]="'pe-previa-' + s.Id" class="text-base font-semibold text-gray-900">{{ s.Titulo }}</h3>
-            <span class="inline-flex items-center px-2 py-0.5 rounded-full border text-xs font-semibold whitespace-nowrap"
-                  [ngClass]="s.Situacao === 'obrigatorio' ? 'bg-blue-50 text-blue-800 border-blue-200' : 'bg-gray-50 text-gray-600 border-gray-200'">
-              {{ s.Situacao === 'obrigatorio' ? 'Seção obrigatória' : 'Seção opcional' }}
-            </span>
-          </div>
+          <!-- Rótulo discreto, sem o selo (segunda rodada da SBGP): a obrigatória leva o asterisco -->
+          <h3 *ngIf="!secaoUnica" [id]="'pe-previa-' + s.Id" class="text-sm font-semibold text-gray-700">
+            {{ s.Titulo }}<ng-container *ngIf="s.Situacao === 'obrigatorio'"><span class="text-red-600" aria-hidden="true"> *</span><span class="sr-only"> (seção obrigatória)</span></ng-container>
+          </h3>
           <p *ngIf="s.Ajuda" class="text-sm text-gray-600 leading-relaxed" [ngClass]="secaoUnica ? '' : 'mt-1'">{{ s.Ajuda }}</p>
           <p class="text-xs text-gray-600" [ngClass]="secaoUnica && !s.Ajuda ? '' : 'mt-3'">
-            {{ s.Campos.length === 1 ? '1 campo' : s.Campos.length + ' campos' }},
+            {{ camposDaPrevia(s).length === 1 ? '1 campo' : camposDaPrevia(s).length + ' campos' }},
             {{ obrigatorios(s) === 1 ? '1 obrigatório' : obrigatorios(s) + ' obrigatórios' }}
           </p>
-          <ul *ngIf="s.Campos.length > 0" class="mt-2 divide-y divide-gray-100 border border-gray-200 rounded-lg">
-            <li *ngFor="let c of s.Campos; trackBy: porId" class="px-4 py-3 flex flex-col md:flex-row items-start gap-1 md:gap-4">
+          <ul *ngIf="camposDaPrevia(s).length > 0" class="mt-2 divide-y divide-gray-100 border border-gray-200 rounded-lg">
+            <li *ngFor="let c of camposDaPrevia(s); trackBy: porId" class="px-4 py-3 flex flex-col md:flex-row items-start gap-1 md:gap-4">
               <div class="flex-1 min-w-0">
                 <p class="text-sm font-semibold text-gray-900">{{ c.Rotulo }}</p>
                 <p class="text-xs text-gray-600 mt-0.5">{{ descricao(c, s) }}</p>
@@ -180,10 +167,20 @@
         <!-- Conferência dos temas: as ações de cada tema do decreto -->
         <app-pe-temas-acoes *ngIf="passoTemas" [pdticId]="pd.Id" [recarga]="recargaTemas" [passoAcoes]="passoAcoes"></app-pe-temas-acoes>
 
-        <p *ngIf="p.Secoes.length === 0" class="bg-white rounded-lg shadow p-6 text-sm text-gray-600">{{ textoSemSecoes }}</p>
+        <!-- Segunda rodada da SBGP (D2): a priorização das necessidades do 2.6, antes do resumo da priorização -->
+        <app-pe-priorizacao *ngIf="passoPriorizacao" [pdticId]="pd.Id" [podeEditarPasso]="podeEditarPasso"
+                            (mudou)="aoMudarSituacao()" (alterado)="aoAlterarPriorizacao($event)"></app-pe-priorizacao>
+
+        <p *ngIf="p.Secoes.length === 0 && !passoPriorizacao && !passoIa" class="bg-white rounded-lg shadow p-6 text-sm text-gray-600">{{ textoSemSecoes }}</p>
 
         <!-- As seções do passo, com os componentes genéricos de registros -->
         <ng-container *ngFor="let s of p.Secoes; trackBy: porId">
+          <!-- Segunda rodada da SBGP (item 13): o quadro de pessoal numa frase, com a tabela por unidade dentro -->
+          <app-pe-quadro-pessoal *ngIf="ehQuadroPessoal(s)" [fonte]="f" [comUnidades]="!!secaoUnidades"
+                                 [situacaoUnidades]="secaoUnidades?.Situacao ?? null" [avisoLeitura]="avisoLeitura"
+                                 [semAvisoLeitura]="mostraAvisoLeitura" [recargaLigacoes]="recargaLigacoes" [avisarSalvo]="avisarSalvo"
+                                 (mudou)="aoMudarQuadro($event)" (alterado)="aoAlterarQuadro($event)"></app-pe-quadro-pessoal>
+          <ng-container *ngIf="!ehQuadroPessoal(s) && !dentroDoQuadro(s)">
           <!-- Rodada B: a situação das ações e as medições em grade, no ciclo à vista (num pacote próprio) -->
           <ng-container *ngIf="gradeDaSecao(s) as tipoGrade; else secaoGenerica">
             <ng-container *ngIf="ciclo as c; else semCiclo">
@@ -201,12 +198,19 @@
             <!-- Seção por ciclo sem ciclo à vista: não abre (a API pede o ciclo) -->
             <!-- E8: sem os botões de planilha da seção (a planilha do passo, acima, traz todas) -->
             <!-- F1 (C30): com o quadro "por que só leio" no alto do passo, a seção não repete o aviso -->
-            <app-pe-secao-registros *ngIf="!secaoPorCiclo(s) || ciclo; else semCiclo" [fonte]="f" [secaoChave]="s.Chave" [situacao]="s.Situacao"
+            <!-- Segunda rodada da SBGP: o título da seção vira rótulo discreto (sem selo), a frase dos obrigatórios fica
+                 só na barra do alto e as tabelas recarregam as opções das ligações quando outra seção do passo muda -->
+            <app-pe-secao-registros *ngIf="(!secaoPorCiclo(s) || ciclo) && !passoSwot; else semCicloOuSwot" [fonte]="f" [secaoChave]="s.Chave" [situacao]="s.Situacao"
                                     [planilha]="false" [nomePlanilha]="nomePlanilha(s)" [rotuloItem]="rotuloItem(s)" [avisoLeitura]="avisoLeitura"
                                     [semAvisoLeitura]="mostraAvisoLeitura" [semTitulo]="secaoUnica" rotuladoPor="pe-passo-titulo"
+                                    [rotuloDiscreto]="true" [notaObrigatorios]="false" [recargaLigacoes]="recargaLigacoes"
                                     [avisarSalvo]="avisarSalvo"
                                     (mudou)="aoMudarSecao(s)" (alterado)="aoAlterar(s, $event)"
                                     (registros)="aoCarregarRegistros(s, $event)"></app-pe-secao-registros>
+          </ng-template>
+          <!-- A SWOT (2.5) vai nos quatro quadrantes, depois das seções -->
+          <ng-template #semCicloOuSwot>
+            <ng-container *ngIf="!passoSwot" [ngTemplateOutlet]="semCiclo"></ng-container>
           </ng-template>
           <ng-template #semCiclo>
             <section class="bg-white rounded-lg shadow p-6" [attr.aria-labelledby]="secaoUnica ? 'pe-passo-titulo' : 'pe-sem-ciclo-' + s.Id">
@@ -214,7 +218,29 @@
               <p class="text-sm text-gray-600">{{ textoSemCiclo }}</p>
             </section>
           </ng-template>
+          </ng-container>
         </ng-container>
+
+        <!-- Segunda rodada da SBGP (item 16): o resumo da infraestrutura e dos sistemas e serviços (2.4) -->
+        <section *ngIf="resumoDoPasso.length > 0" aria-labelledby="pe-resumo-ativos" class="bg-white rounded-lg shadow p-6">
+          <h3 id="pe-resumo-ativos" class="text-sm font-semibold text-gray-700">Resumo</h3>
+          <ul class="list-disc ml-5 mt-1 space-y-1 text-sm text-gray-800">
+            <li *ngFor="let r of resumoDoPasso">{{ r }}</li>
+          </ul>
+        </section>
+
+        <!-- Segunda rodada da SBGP (2026-12-17): a SWOT em quatro quadrantes. Forças e fraquezas (fatores internos) em cima,
+             oportunidades e ameaças (externos) embaixo; à esquerda os positivos, à direita os negativos. Cada quadrante é a
+             tabela editável da sua seção. No celular, um abaixo do outro -->
+        <div *ngIf="passoSwot" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <app-pe-secao-registros *ngFor="let q of quadrantesSwot; trackBy: porChaveQuadrante" [fonte]="f" [secaoChave]="q.secao.Chave"
+                                  [situacao]="q.secao.Situacao" [planilha]="false" [nomePlanilha]="nomePlanilha(q.secao)"
+                                  [rotuloItem]="rotuloItem(q.secao)" [avisoLeitura]="avisoLeitura" [semAvisoLeitura]="mostraAvisoLeitura"
+                                  [rotuloDiscreto]="true" [complementoRotulo]="q.complemento" [classeQuadro]="q.classe" [compacto]="true"
+                                  [notaObrigatorios]="false" [avisarSalvo]="avisarSalvo"
+                                  (mudou)="aoMudarSecao(q.secao)" (alterado)="aoAlterar(q.secao, $event)"
+                                  (registros)="aoCarregarRegistros(q.secao, $event)"></app-pe-secao-registros>
+        </div>
 
         <!-- Rodada B: o resumo e o fechamento do ciclo à vista, no último passo do tipo (num pacote próprio) -->
         <ng-container *ngIf="passoFechaCiclo && ciclosDisponiveis && ciclo as c">
@@ -263,13 +289,13 @@
       <!-- E7: deliberação do CGTIC (só leitura) -->
       <app-pe-passo-deliberacao *ngIf="passoDeliberacao" [pdtic]="pd"></app-pe-passo-deliberacao>
 
-      <!-- Fluxos do órgão (E6): o editor guiado, num pacote que só carrega nos passos com fluxo -->
-      <ng-container *ngIf="temFluxos && fonteFluxos as ff">
+      <!-- Figuras dos fluxos (segunda rodada da SBGP: a do sistema ou a do órgão; o editor de processos saiu do PDTIC),
+           num pacote que só carrega nos passos com fluxo -->
+      <ng-container *ngIf="temFluxos">
         @defer (on idle) {
-          <app-pe-fluxo-editor [fonte]="ff" [avisoLeitura]="avisoLeitura" [semAvisoLeitura]="mostraAvisoLeitura"
-                               (alterado)="aoAlterarFluxos($event)"></app-pe-fluxo-editor>
+          <app-pe-fluxos-figuras [pdtic]="pd" [podeEditarPasso]="podeEditarPasso" (mudou)="aoMudarSituacao()"></app-pe-fluxos-figuras>
         } @placeholder {
-          <p role="status" class="bg-white rounded-lg shadow p-6 text-sm text-gray-600">Carregando os fluxos do órgão...</p>
+          <p role="status" class="bg-white rounded-lg shadow p-6 text-sm text-gray-600">Carregando as figuras dos fluxos...</p>
         }
       </ng-container>
 
@@ -304,35 +330,6 @@
       <app-pe-nao-se-aplica *ngIf="aceitaNsa" [pdticId]="pd.Id" [passoId]="p.Id" [numero]="p.Numero" [marcado]="naoSeAplica"
                             [podeEditar]="podeEditarPasso" [modoLivre]="modoLivre" [validado]="!!andamento?.Validacao"
                             (mudou)="aoMudarSituacao()"></app-pe-nao-se-aplica>
-
-      <!-- F3 (B): a validação da equipe, nos passos da elaboração que aceitam (depois das seções) -->
-      <app-pe-validacao-passo *ngIf="aceitaValidacao" [pdticId]="pd.Id" [passoId]="p.Id" [numero]="p.Numero" [andamento]="andamento"
-                              [podeEditar]="podeEditarPasso" (mudou)="aoValidar($event)"></app-pe-validacao-passo>
-
-      <!-- E8: a planilha deste passo, com todas as seções num arquivo só (no passo por ciclo, o ciclo à vista). Desde
-           2026-12-03, no fim da tela, depois das seções e dos blocos -->
-      <section *ngIf="temSecoes && fonte && p.Secoes.length > 0" class="bg-white rounded-lg shadow p-6" aria-labelledby="pe-passo-planilha-titulo">
-        <div class="flex flex-col md:flex-row md:justify-between gap-3">
-          <div class="min-w-0">
-            <h2 id="pe-passo-planilha-titulo" class="text-base font-semibold text-gray-900">Planilha deste passo</h2>
-            <p class="text-sm text-gray-600 leading-relaxed mt-0.5">{{ textoPlanilhaPasso }}</p>
-          </div>
-          <div *ngIf="planilhaDoPassoDisponivel" class="flex flex-wrap items-start gap-2 shrink-0">
-            <button type="button" (click)="baixarPlanilhaPasso('xlsx')" [attr.aria-disabled]="baixandoPlanilhaPasso !== null || null"
-                    [attr.aria-label]="'Baixar os dados do passo ' + p.Numero + ' em planilha XLSX'"
-                    class="inline-flex items-center gap-1 px-3 py-1.5 rounded-md border border-gray-300 bg-white text-sm text-gray-700 hover:bg-gray-50 disabled:opacity-50 whitespace-nowrap">
-              <span class="material-icons text-base" aria-hidden="true">table_view</span> {{ baixandoPlanilhaPasso === 'xlsx' ? 'Gerando...' : 'Planilha XLSX' }}
-            </button>
-            <button type="button" (click)="baixarPlanilhaPasso('csv')" [attr.aria-disabled]="baixandoPlanilhaPasso !== null || null"
-                    [attr.aria-label]="variasSecoes
-                      ? 'Baixar os dados do passo ' + p.Numero + ' em CSV, num arquivo .zip com um CSV por seção'
-                      : 'Baixar os dados do passo ' + p.Numero + ' em CSV'"
-                    class="inline-flex items-center gap-1 px-3 py-1.5 rounded-md border border-gray-300 bg-white text-sm text-gray-700 hover:bg-gray-50 disabled:opacity-50 whitespace-nowrap">
-              <span class="material-icons text-base" aria-hidden="true">download</span> {{ baixandoPlanilhaPasso === 'csv' ? 'Gerando...' : (variasSecoes ? 'CSV (.zip)' : 'CSV') }}
-            </button>
-          </div>
-        </div>
-      </section>
 
     </ng-container>
   </ng-container>

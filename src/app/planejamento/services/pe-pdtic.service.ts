@@ -14,6 +14,9 @@ import {
   PePdtic,
   PePdticNovoForm,
   PePdticsConsulta,
+  PePriorizacao,
+  PePriorizacaoForm,
+  PePriorizacaoItem,
   PePreviaEnvio,
   PeRegistroExternoForm,
   PeRevisaoForm,
@@ -88,6 +91,19 @@ export class PePdticService {
   /** O que ainda falta para enviar ao CGTIC (a equipe do órgão chama, com o PDTIC em elaboração ou devolvido). */
   previaEnvio(id: number): Observable<PePreviaEnvio> {
     return this.http.get<PePreviaEnvio>(`${this.apiUrl}/pdtic/${id}/envio`);
+  }
+
+  /**
+   * Segunda rodada da SBGP (D2): as necessidades do 2.6 com os campos da priorização, que se preenchem no 3.2, na
+   * ordem da prioridade (GET pdtic/{id}/priorizacao).
+   */
+  priorizacao(id: number): Observable<PePriorizacao> {
+    return this.http.get<PePriorizacao>(`${this.apiUrl}/pdtic/${id}/priorizacao`);
+  }
+
+  /** Grava a priorização de uma necessidade: todos os campos da linha, sem o calculado (a chave ausente esvazia o campo). */
+  priorizar(id: number, registroId: number, form: PePriorizacaoForm): Observable<PePriorizacaoItem> {
+    return this.http.put<PePriorizacaoItem>(`${this.apiUrl}/pdtic/${id}/priorizacao/${registroId}`, form);
   }
 
   /**

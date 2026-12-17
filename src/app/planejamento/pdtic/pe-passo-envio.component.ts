@@ -26,7 +26,7 @@ interface ItemPendencia {
 }
 
 /**
- * Envio do PDTIC ao CGTIC (passo do tipo `envio`, o 3.10 no Avançado: "Registre
+ * Envio do PDTIC ao CGTIC (passo do tipo `envio`, o 3.9 no Avançado: "Registre
  * a aprovação do SGTIC e envie à SGDI"). A aprovação do SGTIC é a seção do passo,
  * que a tela do passo mostra acima; este bloco cuida do envio:
  *
@@ -140,12 +140,12 @@ export class PePassoEnvioComponent implements OnChanges, AfterViewChecked, OnDes
     return quandoPdtic(valor);
   }
 
-  /** O passo da deliberação do CGTIC (3.11 no Avançado). */
+  /** O passo da deliberação do CGTIC (3.10 no Avançado). */
   get passoDeliberacao(): LinkPasso | null {
     return this.linksDaTrilha().deliberacao;
   }
 
-  /** O passo do documento (3.9), para conferir a prévia antes de enviar. */
+  /** O passo do documento (3.8), para conferir a prévia antes de enviar. */
   get passoDocumento(): LinkPasso | null {
     return this.linksDaTrilha().documento;
   }

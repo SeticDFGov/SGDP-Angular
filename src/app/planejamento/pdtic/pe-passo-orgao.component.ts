@@ -18,8 +18,8 @@ import { mensagemErroDownload, salvarResposta } from '../shared/pe-download';
 import { NomesDoModelo, descricaoCampo, rotuloTipoPasso } from '../shared/pe-modelo-rotulos';
 import {
   GrupoPassoPdtic, ORIGEM_ART4, SECAO_APROVACAO_AUTORIDADE, SECAO_AVALIACAO_COMITE, SECAO_PRINCIPIOS,
-  SECAO_PUBLICACAO, TIPOS_PASSO_COM_SECOES, TIPOS_PASSO_COM_TELA, aceitaNaoSeAplica, classeEstadoPasso, ehPassoSistemasIa,
-  grupoDoPasso, iconeEstadoPasso, itemDaSecaoPdtic, motivoLeituraDoPasso, passoTemFluxos, pdticAntesDaPublicacao,
+  SECAO_PUBLICACAO, TIPOS_PASSO_COM_SECOES, TIPOS_PASSO_COM_TELA, aceitaNaoSeAplica, ehPassoSistemasIa,
+  grupoDoPasso, itemDaSecaoPdtic, motivoLeituraDoPasso, passoTemFluxos, pdticAntesDaPublicacao,
   pdticDepoisDaPublicacao, pdticVigente, situacaoDaVersaoNaFrase, statusDoPassoPdtic, textoDoStatus, textoPrincipiosDoArt4
 } from '../shared/pe-pdtic-rotulos';
 import {
@@ -31,10 +31,11 @@ import { RelatorioDoc } from '../shared/pe-documento-rotulos';
 import { hojeIso, textoData } from '../shared/registros/pe-valores';
 import { PeSecaoRegistrosComponent } from '../shared/registros/pe-secao-registros.component';
 import { CiclosDaFonte, PeFonteRegistros, PeRegistrosService } from '../services/pe-registros.service';
-import { PeFluxosService, PeFonteFluxos } from '../services/pe-fluxos.service';
 import { PeCiclosService } from '../services/pe-ciclos.service';
 import { PePdticService } from '../services/pe-pdtic.service';
-import { PeFluxoEditorComponent } from '../fluxos/pe-fluxo-editor.component';
+import { PeFluxosFigurasComponent } from './pe-fluxos-figuras.component';
+import { PePriorizacaoComponent } from './pe-priorizacao.component';
+import { PeQuadroPessoalComponent, SECAO_QUADRO_PESSOAL, SECAO_QUADRO_UNIDADES } from './pe-quadro-pessoal.component';
 import { CargaPdticPe, PeTrilhaEstadoService } from '../trilha/pe-trilha-estado.service';
 import { StatusPassoPe } from '../trilha/pe-trilha-status.service';
 import { BASE_PE, PassoNumeradoPe, TITULO_PASSO_GENERICO, passoDaUrl } from '../trilha/pe-trilhas';
@@ -72,8 +73,13 @@ import { PeValidacaoPassoComponent } from './pe-validacao-passo.component';
  * - Passo do documento (E5): a prévia editável do documento do PDTIC, o PDF e
  *   as versões (`pe-documento-previa`, num pacote próprio que só carrega neste
  *   passo, pelo `@defer`).
- * - Passo da metodologia (ou passo do tipo fluxo, E6): o editor guiado dos
- *   fluxos do órgão, depois das seções, também num pacote próprio pelo `@defer`.
+ * - Passo da metodologia (ou passo do tipo fluxo, E6): as figuras dos fluxos
+ *   (segunda rodada da SBGP: a do sistema ou a que o órgão envia; o editor de
+ *   processos saiu do PDTIC), depois das seções, num pacote próprio pelo `@defer`.
+ * - Segunda rodada da SBGP: no 3.2, a priorização das necessidades numa tabela
+ *   editável (antes das seções); no 2.3, o quadro de pessoal numa frase, com a
+ *   tabela por unidade dentro dele; no 2.4, o resumo da infraestrutura e dos
+ *   sistemas e serviços.
  *
  * - Caminho da aprovação (E7): no passo de aprovação, a seção da decisão com o que
  *   registrar e, na avaliação do comitê (6.1) com a decisão "revisar", "Abrir a
@@ -102,6 +108,11 @@ import { PeValidacaoPassoComponent } from './pe-validacao-passo.component';
  *   com um CSV por seção quando há mais de uma), para todo mundo que lê o PDTIC; no
  *   passo por ciclo, a do ciclo à vista. As seções do passo não têm mais os botões
  *   de planilha delas (`[planilha]="false"`).
+ * - Segunda rodada da SBGP (2026-12-17): sem o cabeçalho do passo (o título e a
+ *   situação estão na árvore; o título fica só para o leitor de tela). No alto, uma
+ *   barra compacta com a validação da equipe, "Os campos com * são obrigatórios"
+ *   (uma vez só na tela) e a planilha XLSX do passo (o CSV saiu da tela). As seções
+ *   ficam com um rótulo discreto, e a SWOT (2.5) vai em quatro quadrantes.
  *
  * Quem não edita lê (consulta do órgão, papéis globais, PDTIC fora de elaboração):
  * quem decide é o `PodeEditar` do servidor (desde a E7, o do passo), e a tela
@@ -112,14 +123,30 @@ import { PeValidacaoPassoComponent } from './pe-validacao-passo.component';
 /** F2 (C-O3): quanto o aviso de uma gravação espera a situação do passo, para sair junto com o "Passo N.M feito". */
 const ESPERA_AVISO_SALVO_MS = 1500;
 
+/**
+ * Os quadrantes da SWOT (segunda rodada da SBGP, 2026-12-17), pela chave da seção,
+ * na ordem da matriz: forças e fraquezas (fatores internos) em cima, oportunidades e
+ * ameaças (externos) embaixo; positivos à esquerda, negativos à direita.
+ */
+const QUADRANTES_SWOT: Readonly<Record<string, { complemento: string; classe: string }>> = {
+  swot_forcas: { complemento: 'interna, positiva', classe: 'bg-green-50 border border-green-200' },
+  swot_fraquezas: { complemento: 'interna, negativa', classe: 'bg-amber-50 border border-amber-200' },
+  swot_oportunidades: { complemento: 'externa, positiva', classe: 'bg-blue-50 border border-blue-200' },
+  swot_ameacas: { complemento: 'externa, negativa', classe: 'bg-red-50 border border-red-200' }
+};
+
+/** Segunda rodada da SBGP (item 16): as tabelas do 2.4 que entram no resumo, na ordem. */
+const SECOES_DO_RESUMO: readonly string[] = ['infraestrutura', 'ativos'];
+
 @Component({
   selector: 'app-pe-passo-orgao',
   standalone: true,
   imports: [
     CommonModule, RouterModule, CitaPlanejamentoDirective, PeSecaoRegistrosComponent, PeNaoSeAplicaComponent,
-    PeSistemasIaPgiaComponent, PeTemasAcoesComponent, PeDocumentoPreviaComponent, PeFluxoEditorComponent,
+    PeSistemasIaPgiaComponent, PeTemasAcoesComponent, PeDocumentoPreviaComponent, PeFluxosFigurasComponent,
     PePassoEnvioComponent, PePassoDeliberacaoComponent, PePassoPublicacaoComponent, PeAcaoPdticComponent,
-    PeCiclosListaComponent, PeGradeCicloComponent, PeCicloFechamentoComponent, PeValidacaoPassoComponent
+    PeCiclosListaComponent, PeGradeCicloComponent, PeCicloFechamentoComponent, PeValidacaoPassoComponent,
+    PePriorizacaoComponent, PeQuadroPessoalComponent
   ],
   templateUrl: './pe-passo-orgao.component.html',
   // Elemento de bloco: o espaço vertical da pilha em volta vale para ele (em linha, o padrão, não vale)
@@ -131,7 +158,6 @@ export class PePassoOrgaoComponent implements OnInit, AfterViewChecked {
   private readonly destroyRef = inject(DestroyRef);
   private readonly estadoService = inject(PeTrilhaEstadoService);
   private readonly registrosService = inject(PeRegistrosService);
-  private readonly fluxosService = inject(PeFluxosService);
   private readonly ciclosService = inject(PeCiclosService);
   private readonly pdticService = inject(PePdticService);
   private readonly notificacoes = inject(NotificationService);
@@ -155,9 +181,9 @@ export class PePassoOrgaoComponent implements OnInit, AfterViewChecked {
   passoAcoes: { numero: string; rota: string; titulo: string } | null = null;
   /** Muda para os temas virem de novo (a justificativa foi salva). */
   recargaTemas = 0;
+  /** Muda quando uma seção do passo muda: as tabelas buscam de novo as opções das ligações. */
+  recargaLigacoes = 0;
   abrindo = false;
-  /** Os fluxos do órgão para o editor (E6): a cópia do órgão neste PDTIC. */
-  fonteFluxos: PeFonteFluxos | null = null;
   /** E7: a decisão gravada em cada seção de aprovação do passo (pela chave da seção). */
   decisoes: Record<string, string | null> = {};
   /** F2: quantos princípios do art. 4º a tabela dos princípios tem (o texto do passo fala deles). */
@@ -206,8 +232,11 @@ export class PePassoOrgaoComponent implements OnInit, AfterViewChecked {
   private sujas = new Set<string>();
   /** Texto do documento mudado e ainda não salvo (passo do documento). */
   private documentoSujo = false;
-  /** Fluxo mudado e ainda não salvo (passo da metodologia). */
-  private fluxosSujos = false;
+  /** Segunda rodada da SBGP (item 16): o resumo do 2.4 e os registros de que ele sai. */
+  resumoAtivos: string[] = [];
+  private registrosDoResumo: Record<string, PeRegistro[]> = {};
+  /** Priorização (3.2) com linha alterada e ainda não salva. */
+  private priorizacaoSuja = false;
   private focoPendente: string | null = null;
   /** Uma mudança foi salva: a próxima situação que chegar é comparada com a de antes. */
   private esperandoSituacao = false;
@@ -297,7 +326,7 @@ export class PePassoOrgaoComponent implements OnInit, AfterViewChecked {
     return this.passo?.Tipo === 'deliberacao';
   }
 
-  /** E7: publicação (3.12). */
+  /** E7: publicação (3.11). */
   get passoPublicacao(): boolean {
     return this.passo?.Tipo === 'publicacao';
   }
@@ -326,14 +355,6 @@ export class PePassoOrgaoComponent implements OnInit, AfterViewChecked {
   /** O porquê de aguardando, atrasado e feito fora do sistema, no alto do passo. */
   get motivoStatus(): string {
     return this.status?.motivo ? textoDoStatus(this.status) : '';
-  }
-
-  classeStatus(estado: string): string {
-    return classeEstadoPasso(estado);
-  }
-
-  iconeStatus(estado: string): string {
-    return iconeEstadoPasso(estado);
   }
 
   // ── Revisão (6.1) e encerramento (7.2) ────────────────────────────────────
@@ -405,9 +426,49 @@ export class PePassoOrgaoComponent implements OnInit, AfterViewChecked {
     return this.passo?.Tipo === 'conferencia_temas';
   }
 
-  /** O passo mostra o editor dos fluxos do órgão (o da metodologia ou um passo do tipo fluxo). */
+  /** O passo mostra as figuras dos fluxos (o da metodologia ou um passo do tipo fluxo; segunda rodada da SBGP). */
   get temFluxos(): boolean {
     return passoTemFluxos(this.passo);
+  }
+
+  /**
+   * Segunda rodada da SBGP (D2): o passo preenche a priorização das necessidades (a vista da seção `necessidades`
+   * que a trilha traz no 3.2; sem a vista, pela chave do passo do modelo inicial).
+   */
+  get passoPriorizacao(): boolean {
+    const p = this.passo;
+    if (!p) return false;
+    return (p.Vistas ?? []).some(v => v.SecaoChave === 'necessidades') || p.Chave === 'planejamento.priorizacao';
+  }
+
+  /** Segunda rodada da SBGP (item 13): o quadro de pessoal vai numa frase, com a tabela por unidade dentro dele. */
+  ehQuadroPessoal(secao: PeSecaoTrilha): boolean {
+    return secao.Chave === SECAO_QUADRO_PESSOAL;
+  }
+
+  /** A tabela por unidade fica dentro do quadro de pessoal quando o passo tem os dois. */
+  dentroDoQuadro(secao: PeSecaoTrilha): boolean {
+    return secao.Chave === SECAO_QUADRO_UNIDADES && !!this.passo?.Secoes.some(s => s.Chave === SECAO_QUADRO_PESSOAL);
+  }
+
+  get secaoUnidades(): PeSecaoTrilha | null {
+    return this.passo?.Secoes.find(s => s.Chave === SECAO_QUADRO_UNIDADES) ?? null;
+  }
+
+  /** O resumo do 2.4, só no passo que tem essas tabelas (o componente é o mesmo de passo em passo). */
+  get resumoDoPasso(): string[] {
+    return this.passo?.Secoes.some(s => SECOES_DO_RESUMO.includes(s.Chave)) ? this.resumoAtivos : [];
+  }
+
+  /** O quadro de pessoal gravou (a frase ou a tabela por unidade). */
+  aoMudarQuadro(chave: string): void {
+    const secao = this.passo?.Secoes.find(s => s.Chave === chave);
+    if (secao) this.aoMudarSecao(secao);
+  }
+
+  aoAlterarQuadro(evento: { secao: string; sujo: boolean }): void {
+    if (evento.sujo) this.sujas.add(evento.secao);
+    else this.sujas.delete(evento.secao);
   }
 
   /**
@@ -419,7 +480,7 @@ export class PePassoOrgaoComponent implements OnInit, AfterViewChecked {
    */
   get secaoUnica(): boolean {
     return this.passo?.Secoes.length === 1
-      && !this.passoIa && !this.passoTemas && !this.temFluxos && !this.passoEnvio && !this.passoPublicacao;
+      && !this.passoIa && !this.passoTemas && !this.temFluxos && !this.passoEnvio && !this.passoPublicacao && !this.passoPriorizacao;
   }
 
   get rotuloTipo(): string {
@@ -449,16 +510,6 @@ export class PePassoOrgaoComponent implements OnInit, AfterViewChecked {
     return this.modoLivre ? `${inicio} Conta para o nível alcançado.` : inicio;
   }
 
-  /** O selo "Obrigatório/Opcional no nível" (no modo livre, sem o nível; some quando repete o selo da situação). */
-  get seloSituacaoDoPasso(): string | null {
-    const p = this.passo;
-    if (!p) return null;
-    const rotulo = p.Situacao === 'obrigatorio' ? 'Obrigatório' : 'Opcional';
-    if (!this.modoLivre) return `${rotulo}${p.AjustadoParaOrgao ? ' para o órgão' : ' no nível ' + this.nomeNivel}`;
-    if (this.opcionalVazio && !p.AjustadoParaOrgao) return null;
-    return p.AjustadoParaOrgao ? `${rotulo} para o órgão` : rotulo;
-  }
-
   /** O passo sem seções (no modo definido, no nível do órgão). */
   get textoSemSecoes(): string {
     const onde = this.modoLivre ? '' : ` no nível ${this.nomeNivel}`;
@@ -468,6 +519,57 @@ export class PePassoOrgaoComponent implements OnInit, AfterViewChecked {
   /** B: o quadro da validação aparece nos passos que aceitam (a resposta anterior da API não traz: nenhum). */
   get aceitaValidacao(): boolean {
     return this.andamento?.AceitaValidacao === true;
+  }
+
+  // ── Barra do alto do passo (segunda rodada da SBGP, 2026-12-17) ─────────
+
+  /** A planilha XLSX do passo (o CSV saiu da tela): com o PDTIC aberto, seções e a planilha disponível. */
+  get mostraPlanilha(): boolean {
+    return !!this.pdtic && this.temSecoes && !!this.fonte && (this.passo?.Secoes.length ?? 0) > 0 && this.planilhaDoPassoDisponivel;
+  }
+
+  /** "Os campos com * são obrigatórios", uma vez só na tela: quem grava, com algum campo obrigatório no passo. */
+  get mostraNotaObrigatorios(): boolean {
+    return !!this.pdtic && this.temSecoes && this.podeEditarPasso
+      && !!this.passo?.Secoes.some(s => s.Campos.some(c => c.Obrigatorio && c.Tipo !== 'calculado'));
+  }
+
+  /** A linha da barra: validação, frase dos obrigatórios e planilha. */
+  get mostraLinhaDaBarra(): boolean {
+    return (!!this.pdtic && this.aceitaValidacao) || this.mostraNotaObrigatorios || this.mostraPlanilha;
+  }
+
+  /** A barra aparece quando tem alguma coisa. */
+  get mostraBarra(): boolean {
+    return this.mostraLinhaDaBarra || !!this.motivoStatus || this.opcionalVazio || this.passoAprovacao || !this.temTela
+      || (this.temSecoes && !!this.pdtic && this.podeEditarPasso && !!this.textoPreencher);
+  }
+
+  // ── SWOT em quatro quadrantes (segunda rodada da SBGP) ────────────────────
+
+  /** O passo da SWOT: só as seções dos quadrantes (as chaves de sempre), sem seção por ciclo. */
+  get passoSwot(): boolean {
+    const secoes = this.passo?.Secoes ?? [];
+    return secoes.length > 0 && secoes.every(s => s.Chave in QUADRANTES_SWOT);
+  }
+
+  /** Os quadrantes na ordem da matriz (forças, fraquezas, oportunidades, ameaças), com o rótulo e a cor de cada um. */
+  get quadrantesSwot(): { secao: PeSecaoTrilha; complemento: string; classe: string }[] {
+    const secoes = this.passo?.Secoes ?? [];
+    if (secoes !== this.cacheSwot.secoes) {
+      const lista = Object.entries(QUADRANTES_SWOT)
+        .map(([chave, q]) => ({ secao: secoes.find(s => s.Chave === chave), ...q }))
+        .filter((q): q is { secao: PeSecaoTrilha; complemento: string; classe: string } => !!q.secao);
+      this.cacheSwot = { secoes, lista };
+    }
+    return this.cacheSwot.lista;
+  }
+
+  private cacheSwot: { secoes: readonly PeSecaoTrilha[] | null; lista: { secao: PeSecaoTrilha; complemento: string; classe: string }[] } =
+    { secoes: null, lista: [] };
+
+  porChaveQuadrante(_: number, q: { secao: PeSecaoTrilha }): string {
+    return q.secao.Chave;
   }
 
   /** B: a validação devolveu a situação do passo: ela entra no estado (a moldura e a visão geral acompanham). */
@@ -534,7 +636,7 @@ export class PePassoOrgaoComponent implements OnInit, AfterViewChecked {
         const lista = itens.length > 1 ? `${itens.slice(0, -1).join(', ')} e ${itens[itens.length - 1]}` : itens[0];
         // F3: o fechamento fica no último passo obrigatório do monitoramento (no modo livre, este passo quando o do resumo é opcional)
         const fecha = this.passoFechaCiclo ? ' Feche o ciclo no resumo, abaixo, até o prazo.' : '';
-        return `Escolha o ciclo e registre ${lista}. Salve cada grade de uma vez.${fecha} O passo fica feito quando os ciclos já iniciados estão fechados.`;
+        return `Escolha o ciclo e registre ${lista}. Salve cada grade de uma vez.${fecha}`;
       }
       if (!this.passoFechaCiclo) {
         const onde = this.numeroPassoFecha ? ` no passo ${this.numeroPassoFecha}` : '';
@@ -564,7 +666,8 @@ export class PePassoOrgaoComponent implements OnInit, AfterViewChecked {
     if (principios && this.principiosDoArt4 > 0) {
       return textoPrincipiosDoArt4(principios.Campos.some(c => c.Chave === 'criterio_priorizacao'));
     }
-    return 'O passo fica feito quando as seções obrigatórias estão preenchidas.';
+    // Segunda rodada da SBGP (2026-12-17): a frase "O passo fica feito quando..." saiu (a situação está na árvore)
+    return '';
   }
 
   /** O que registrar num passo de aprovação (a avaliação do comitê decide entre seguir e revisar). */
@@ -836,7 +939,12 @@ export class PePassoOrgaoComponent implements OnInit, AfterViewChecked {
   }
 
   obrigatorios(secao: PeSecaoTrilha): number {
-    return secao.Campos.filter(c => c.Obrigatorio).length;
+    return this.camposDaPrevia(secao).filter(c => c.Obrigatorio).length;
+  }
+
+  /** Os campos da seção que se preenchem neste passo (segunda rodada da SBGP: sem os de `PassoEdicao`, como a priorização no 2.6). */
+  camposDaPrevia(secao: PeSecaoTrilha): PeCampoTrilha[] {
+    return secao.Campos.filter(c => !c.PassoEdicao);
   }
 
   descricao(campo: PeCampoTrilha, secao: PeSecaoTrilha): string {
@@ -854,6 +962,7 @@ export class PePassoOrgaoComponent implements OnInit, AfterViewChecked {
 
   /** Uma seção mudou: a situação do passo (e a da trilha) vem de novo; no envio, o que falta também. */
   aoMudarSecao(secao: PeSecaoTrilha): void {
+    this.recargaLigacoes++;
     if (this.passoTemas && secao.Chave === 'temas_sem_acao') this.recargaTemas++;
     if (this.passoEnvio) this.recargaEnvio++;
     // Rodada B: o resumo do ciclo muda com os registros dele; o primeiro dado de um ciclo (ou a aprovação do plano de
@@ -888,6 +997,41 @@ export class PePassoOrgaoComponent implements OnInit, AfterViewChecked {
     const decisao = registros[0]?.Dados?.['decisao'];
     this.decisoes = { ...this.decisoes, [secao.Chave]: typeof decisao === 'string' ? decisao : null };
     if (secao.Chave === SECAO_PRINCIPIOS) this.principiosDoArt4 = registros.filter(r => r.Dados?.['origem'] === ORIGEM_ART4).length;
+    if (SECOES_DO_RESUMO.includes(secao.Chave)) {
+      this.registrosDoResumo = { ...this.registrosDoResumo, [secao.Chave]: registros };
+      this.montarResumo();
+    }
+  }
+
+  /**
+   * Segunda rodada da SBGP (item 16): o resumo do 2.4, uma linha por tabela, com quantos itens há de cada tipo (e, na
+   * infraestrutura, a soma das quantidades).
+   */
+  private montarResumo(): void {
+    const linhas: string[] = [];
+    for (const chave of SECOES_DO_RESUMO) {
+      const secao = this.passo?.Secoes.find(x => x.Chave === chave);
+      const registros = this.registrosDoResumo[chave];
+      if (!secao || !registros) continue;
+      if (registros.length === 0) {
+        linhas.push(`${secao.Titulo}: nada incluído ainda.`);
+        continue;
+      }
+      const porTipo = new Map<string, number>();
+      let soma = 0;
+      let temQuantidade = false;
+      for (const r of registros) {
+        const tipo = r.Rotulos?.['tipo'] || (typeof r.Dados?.['tipo'] === 'string' ? String(r.Dados['tipo']) : 'Sem tipo');
+        porTipo.set(tipo, (porTipo.get(tipo) ?? 0) + 1);
+        const q = r.Dados?.['quantidade'];
+        if (typeof q === 'number') { soma += q; temQuantidade = true; }
+      }
+      const tipos = [...porTipo.entries()].map(([t, n]) => `${t} (${n})`).join(', ');
+      const itens = registros.length === 1 ? '1 item' : `${registros.length} itens`;
+      const total = temQuantidade ? ` Quantidade somada: ${soma.toLocaleString('pt-BR')}.` : '';
+      linhas.push(`${secao.Titulo}: ${itens}. ${tipos}.${total}`);
+    }
+    this.resumoAtivos = linhas;
   }
 
   /** O envio ou a publicação devolveu o PDTIC: ele entra no estado da trilha (a situação vem de novo). */
@@ -918,22 +1062,22 @@ export class PePassoOrgaoComponent implements OnInit, AfterViewChecked {
     this.documentoSujo = sujo;
   }
 
-  /** Um fluxo ficou com mudança não salva (ou foi salvo). */
-  aoAlterarFluxos(sujo: boolean): void {
-    this.fluxosSujos = sujo;
+  /** A priorização ficou com linha não salva (ou foi salva). */
+  aoAlterarPriorizacao(sujo: boolean): void {
+    this.priorizacaoSuja = sujo;
   }
 
   /**
    * Guarda de rota: com mudança não salva numa seção do passo, num texto do
-   * documento ou num fluxo, ela pergunta antes de sair (na janela do módulo, F1, A04).
+   * documento ou na priorização, ela pergunta antes de sair (na janela do módulo, F1, A04).
    */
   podeSair(): boolean {
-    return this.sujas.size === 0 && !this.documentoSujo && !this.fluxosSujos;
+    return this.sujas.size === 0 && !this.documentoSujo && !this.priorizacaoSuja;
   }
 
   /** Recarregar a página (F1, D07): o texto do documento se salva sozinho e fica de fora da pergunta do navegador. */
   perdeAoRecarregar(): boolean {
-    return this.sujas.size > 0 || this.fluxosSujos;
+    return this.sujas.size > 0 || this.priorizacaoSuja;
   }
 
   textoSaida(): string {
@@ -1000,7 +1144,7 @@ export class PePassoOrgaoComponent implements OnInit, AfterViewChecked {
       this.soltarAvisoSalvo();
       this.sujas.clear();
       this.documentoSujo = false;
-      this.fluxosSujos = false;
+      this.priorizacaoSuja = false;
       this.esperandoSituacao = false;
       this.status = null;
       this.decisoes = {};
@@ -1209,8 +1353,8 @@ export class PePassoOrgaoComponent implements OnInit, AfterViewChecked {
   }
 
   /**
-   * A fonte dos registros e a dos fluxos do PDTIC; a situação e o `PodeEditar`
-   * entram na chave (mudou, as seções e o editor dos fluxos buscam de novo).
+   * A fonte dos registros do PDTIC; a situação e o `PodeEditar` entram na chave
+   * (mudou, as seções buscam de novo).
    * Rodada B: nos passos com ciclo, a fonte leva o `cicloId` do ciclo à vista nas
    * seções por ciclo do tipo do passo (o ciclo e a situação dele entram na chave:
    * outro ciclo, ou o mesmo fechado ou reaberto, e as seções vêm de novo).
@@ -1222,17 +1366,16 @@ export class PePassoOrgaoComponent implements OnInit, AfterViewChecked {
     const chaveCiclo = tipo && ciclo ? `${tipo}:${ciclo.Id}:${ciclo.Situacao}` : '';
     const chave = p ? `${p.Id}:${p.Situacao}:${p.PodeEditar}|${chaveCiclo}` : '';
     if (chave === this.chaveFonte) return;
-    const mesmoPdtic = this.chaveFonte.split('|')[0] === chave.split('|')[0];
     this.chaveFonte = chave;
     // Outro ciclo: as decisões lidas das seções eram do anterior (e os princípios, de outro PDTIC)
     this.decisoes = {};
     this.principiosDoArt4 = 0;
+    this.registrosDoResumo = {};
+    this.resumoAtivos = [];
     const ciclos: CiclosDaFonte | null = tipo && ciclo
       ? { chave: chaveCiclo, daSecao: secao => (this.tipoDaSecao(secao) === tipo ? ciclo.Id : null) }
       : null;
     this.fonte = p ? this.registrosService.fonte({ tipo: 'pdtic', id: p.Id }, `${p.Situacao}:${p.PodeEditar}`, ciclos) : null;
-    // O editor dos fluxos não depende do ciclo
-    if (!mesmoPdtic || !this.fonteFluxos) this.fonteFluxos = p ? this.fluxosService.fonteDoPdtic(p) : null;
   }
 
   /** O tipo de ciclo de uma seção (as do passo pela trilha; as demais, pelo modelo inicial). */

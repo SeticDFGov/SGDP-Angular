@@ -1,6 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams, HttpResponse } from '@angular/common/http';
 import { Observable } from 'rxjs';
+import { map } from 'rxjs/operators';
 import { SERVICE_API_URL } from '../../../api/consts';
 import {
   PeArquivo,
@@ -69,6 +70,16 @@ export interface CiclosDaFonte {
   daSecao(secao: string): number | null;
 }
 
+/**
+ * Segunda rodada da SBGP (D2): a seção sem os campos que se preenchem em outro passo (`PassoEdicao`). A tela da seção
+ * não os edita, e o PUT sem a chave deles mantém o valor gravado.
+ */
+export function semCamposDeOutroPasso(dados: PeRegistrosDaSecao): PeRegistrosDaSecao {
+  const campos = dados?.Secao?.Campos;
+  if (!Array.isArray(campos) || !campos.some(c => !!c.PassoEdicao)) return dados;
+  return { ...dados, Secao: { ...dados.Secao, Campos: campos.filter(c => !c.PassoEdicao) } };
+}
+
 /** Catálogos que a API responde (os de ligação com catálogo). */
 export const CATALOGOS_DISPONIVEIS: ReadonlySet<string> = new Set(['petic_objetivo', 'petic_eixo', 'principio', 'pgia_sistema']);
 
@@ -106,7 +117,11 @@ export class PeRegistrosService {
     };
     return {
       chave,
-      listar: secao => this.http.get<PeRegistrosDaSecao>(registros(secao), { params: doCiclo(secao) }),
+      // Segunda rodada da SBGP (D2): no PDTIC, os campos que se preenchem em outro passo (`PassoEdicao`, a priorização
+      // das necessidades no 3.2) não aparecem na seção; sem eles no corpo, o servidor mantém o valor gravado
+      listar: secao => this.http.get<PeRegistrosDaSecao>(registros(secao), { params: doCiclo(secao) }).pipe(
+        map(dados => dono.tipo === 'pdtic' ? semCamposDeOutroPasso(dados) : dados)
+      ),
       criar: (secao, form) => this.http.post<PeRegistro>(registros(secao), form, { params: doCiclo(secao) }),
       atualizar: (secao, id, form) => this.http.put<PeRegistro>(`${registros(secao)}/${id}`, form, { params: doCiclo(secao) }),
       apagar: (secao, id) => this.http.delete(`${registros(secao)}/${id}`, { params: doCiclo(secao) }),

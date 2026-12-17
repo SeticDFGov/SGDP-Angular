@@ -1,0 +1,80 @@
+<!-- Segunda rodada da SBGP (2026-12-17, item 7): as figuras dos fluxos, no lugar do editor de processos -->
+<section aria-labelledby="pe-fig-titulo" class="bg-white rounded-lg shadow p-6 space-y-4">
+  <div>
+    <h3 id="pe-fig-titulo" class="text-base font-semibold text-gray-900">Figuras dos fluxos de trabalho</h3>
+    <p class="text-sm text-gray-700 leading-relaxed mt-1">
+      Cada fluxo vem com a figura do Guia de PDTIC. Se o órgão quiser outra, baixe a figura do sistema, ajuste fora do sistema
+      e envie a figura do órgão no lugar. O documento do PDTIC usa a figura do órgão quando houver.
+    </p>
+  </div>
+
+  <p *ngIf="carregandoLista && lista.length === 0" role="status" class="text-sm text-gray-600">Carregando os fluxos...</p>
+  <div *ngIf="erroLista" role="alert" class="text-sm text-red-700">
+    {{ erroLista }}
+    <button type="button" (click)="carregarLista()" class="font-semibold underline">Tentar de novo</button>
+  </div>
+  <p *ngIf="!carregandoLista && !erroLista && lista.length === 0" class="text-sm text-gray-600">
+    Nenhum fluxo cadastrado. Se os fluxos do guia não aparecerem, fale com o administrador do módulo.
+  </p>
+
+  <nav *ngIf="lista.length > 1" aria-label="Fluxos">
+    <ul class="flex flex-wrap gap-2">
+      <li *ngFor="let f of lista; trackBy: porChave">
+        <button type="button" (click)="escolher(f)" [attr.aria-current]="f.Chave === chaveAtual ? 'true' : null"
+                class="flex flex-col items-start px-3 py-1.5 rounded-md border text-left text-sm"
+                [ngClass]="f.Chave === chaveAtual ? 'bg-purple-600 text-white border-purple-600' : 'bg-white text-gray-800 border-gray-300 hover:bg-gray-50'">
+          <span class="font-semibold">{{ titulo(f) }}</span>
+          <span class="text-xs">{{ f.Imagem ? 'Figura do órgão' : 'Figura do sistema' }}</span>
+        </button>
+      </li>
+    </ul>
+  </nav>
+
+  <div *ngIf="atual as a" class="space-y-4">
+    <div class="flex flex-wrap items-center gap-2">
+      <h4 class="text-sm font-semibold text-gray-900">{{ titulo(a) }}</h4>
+      <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-xs font-semibold"
+            [ngClass]="a.Imagem ? 'bg-blue-50 text-blue-800 border-blue-200' : 'bg-gray-50 text-gray-600 border-gray-200'">
+        <span class="material-icons text-sm" aria-hidden="true">{{ a.Imagem ? 'image' : 'menu_book' }}</span>
+        {{ a.Imagem ? 'Figura do órgão' : 'Figura do sistema' }}
+      </span>
+    </div>
+    <p *ngIf="a.Imagem" class="text-xs text-gray-600">{{ textoEnvio }}</p>
+
+    <!-- Ações: baixar a do sistema, enviar a do órgão e voltar à do sistema -->
+    <div class="flex flex-wrap items-center gap-2">
+      <button type="button" (click)="baixarFiguraDoSistema()" [attr.aria-disabled]="baixando || null"
+              class="inline-flex items-center gap-1 px-3 py-1.5 rounded-md border border-gray-300 bg-white text-sm text-gray-700 hover:bg-gray-50">
+        <span class="material-icons text-base" aria-hidden="true">download</span> {{ baixando ? 'Baixando...' : 'Baixar a figura do sistema' }}
+      </button>
+      <button *ngIf="podeEditar && a.Imagem" type="button" (click)="voltarAFiguraDoSistema()" [attr.aria-disabled]="ocupado || null"
+              class="inline-flex items-center gap-1 px-3 py-1.5 rounded-md border border-red-200 bg-white text-sm text-red-700 hover:bg-red-50">
+        <span class="material-icons text-base" aria-hidden="true">restore</span> {{ removendo ? 'Voltando...' : 'Voltar à figura do sistema' }}
+      </button>
+    </div>
+
+    <div *ngIf="podeEditar" class="space-y-1">
+      <label for="pe-fig-arquivo" class="block text-sm font-semibold text-gray-800">{{ a.Imagem ? 'Trocar a figura do órgão' : 'Enviar a figura do órgão' }}</label>
+      <input id="pe-fig-arquivo" type="file" [accept]="aceita" (change)="escolherArquivo($event)" [disabled]="ocupado"
+             aria-describedby="pe-fig-arquivo-dica" [attr.aria-invalid]="erroArquivo ? true : null"
+             class="block w-full text-sm text-gray-700 file:mr-3 file:px-4 file:py-2 file:rounded-md file:border-0 file:bg-blue-600 file:text-white file:text-sm file:font-semibold hover:file:bg-blue-700 disabled:opacity-50" />
+      <p id="pe-fig-arquivo-dica" class="text-xs text-gray-500 italic">PNG, JPEG ou SVG, até {{ maxMb }} MB. O SVG não pode ter script nem buscar nada de fora.</p>
+      <p *ngIf="enviando" role="status" class="text-xs text-gray-600">Enviando a figura...</p>
+    </div>
+    <p *ngIf="erroArquivo" role="alert" class="text-sm text-red-700">{{ erroArquivo }}</p>
+    <p *ngIf="aviso" role="status" class="text-sm text-green-700">{{ aviso }}</p>
+
+    <!-- A figura: imagem a partir de um blob (nunca o SVG no HTML da página) -->
+    <p *ngIf="carregandoFigura && !svg && !imagem" role="status" class="text-sm text-gray-600">Carregando a figura...</p>
+    <div *ngIf="erroFigura" role="alert" class="text-sm text-red-700">
+      {{ erroFigura }}
+      <button type="button" (click)="carregarFigura()" class="font-semibold underline">Tentar de novo</button>
+    </div>
+    <app-pe-fluxo-desenho *ngIf="svg || imagem" [svg]="svg" [imagem]="imagem" [rotulo]="'Figura do fluxo ' + a.Nome" [alt]="textoAlt"
+                          idBase="pe-fig" alturaMaxima="36rem"></app-pe-fluxo-desenho>
+
+    <app-pe-fluxo-descricao *ngIf="!a.Imagem" [definicao]="defFluxo" [dicionario]="dicionario" [numeros]="numerosFluxo" idBase="pe-fig-descricao"
+                            [nomeFluxo]="a.Nome" [carregando]="carregandoDescricao" [erro]="erroDescricao"
+                            (abriu)="carregarDescricao()"></app-pe-fluxo-descricao>
+  </div>
+</section>

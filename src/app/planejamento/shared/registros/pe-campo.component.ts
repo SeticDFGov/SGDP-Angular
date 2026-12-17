@@ -128,6 +128,14 @@ export class PeCampoComponent implements OnChanges {
     return dicaDoCampo(this.campo);
   }
 
+  /** A ajuda do campo à vista (segunda rodada da SBGP: ela fica em dica, escondida da tela até o botão abrir). */
+  ajudaAberta = false;
+
+  /** O texto da dica (o title do botão de ajuda). */
+  get textoDaAjuda(): string {
+    return [this.ajuda, this.dica].filter(t => !!t).join(' ');
+  }
+
   get temAjuda(): boolean {
     return !!this.ajuda || !!this.dica;
   }

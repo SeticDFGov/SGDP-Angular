@@ -17,7 +17,7 @@ interface ErroPublicacao {
 }
 
 /**
- * Publicação do PDTIC (passo do tipo `publicacao`, o 3.12 no Avançado). A seção
+ * Publicação do PDTIC (passo do tipo `publicacao`, o 3.11 no Avançado). A seção
  * da publicação (data, endereço da íntegra na internet, DODF) é a do passo, que a
  * tela do passo mostra acima; este bloco registra a publicação:
  *

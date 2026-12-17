@@ -15,7 +15,7 @@ interface LinkPasso {
   numero: string;
 }
 
-/** Os passos que a deliberação cita: o documento (3.9), o envio (3.10) e a publicação (3.12). */
+/** Os passos que a deliberação cita: o documento (3.8), o envio (3.9) e a publicação (3.11). */
 interface LinksDeliberacao {
   documento: LinkPasso | null;
   envio: LinkPasso | null;

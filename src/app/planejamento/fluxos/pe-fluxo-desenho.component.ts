@@ -31,6 +31,11 @@ export class PeFluxoDesenhoComponent implements OnChanges, OnDestroy {
 
   /** O SVG como a API devolveu (null: sem desenho). */
   @Input() svg: string | null = null;
+  /**
+   * Segunda rodada da SBGP: a figura que o órgão enviou (PNG, JPEG ou SVG), já como blob. Vale no lugar do `svg`;
+   * dentro de uma imagem, o SVG também não roda nada.
+   */
+  @Input() imagem: Blob | null = null;
   /** Nome da região do desenho ("Desenho do fluxo Preparação"). */
   @Input({ required: true }) rotulo!: string;
   /** Texto alternativo curto da imagem. */
@@ -48,9 +53,15 @@ export class PeFluxoDesenhoComponent implements OnChanges, OnDestroy {
   private tamanho: { largura: number; altura: number } | null = null;
 
   ngOnChanges(mudancas: SimpleChanges): void {
-    if (!mudancas['svg']) return;
+    if (!mudancas['svg'] && !mudancas['imagem']) return;
     this.liberar();
     this.falhou = false;
+    if (this.imagem) {
+      // O tamanho vem da imagem carregada (aoCarregar)
+      this.tamanho = null;
+      if (this.noNavegador) this.url = URL.createObjectURL(this.imagem);
+      return;
+    }
     this.tamanho = tamanhoDoSvg(this.svg);
     if (this.noNavegador && this.svg) {
       this.url = URL.createObjectURL(new Blob([svgParaImagem(this.svg)], { type: 'image/svg+xml' }));

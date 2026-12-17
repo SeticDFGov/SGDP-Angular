@@ -288,7 +288,7 @@ const ETAPAS_ACOMPANHAMENTO: ReadonlySet<string> = new Set(['plano-acompanhament
 
 /**
  * Onde o passo fica no caminho do PDTIC, para explicar por que ele só se lê:
- * elaboração (etapas 1 a 3), deliberação (3.11), publicação (3.12) ou
+ * elaboração (etapas 1 a 3), deliberação (3.10), publicação (3.11) ou
  * acompanhamento (etapas 4 a 7). Etapa de chave desconhecida vai pela posição.
  */
 export type GrupoPassoPdtic = 'elaboracao' | 'deliberacao' | 'publicacao' | 'acompanhamento';
@@ -394,13 +394,13 @@ export const TIPOS_PASSO_COM_SECOES: ReadonlySet<string> = new Set(['dados', 'co
  */
 const PASSOS_DE_DADOS_COM_FLUXOS: ReadonlySet<string> = new Set(['preparacao.metodologia']);
 
-/** O passo mostra o editor dos fluxos: o do tipo fluxo ou o da metodologia. */
+/** O passo mostra as figuras dos fluxos (segunda rodada da SBGP; antes, o editor): o do tipo fluxo ou o da metodologia. */
 export function passoTemFluxos(passo: Pick<PePassoTrilha, 'Tipo' | 'Chave'> | null | undefined): boolean {
   return !!passo && (passo.Tipo === 'fluxo' || PASSOS_DE_DADOS_COM_FLUXOS.has(passo.Chave));
 }
 
 /**
- * Seção dos princípios e diretrizes (1.4). O PDTIC aberto no sistema já
+ * Seção dos princípios e diretrizes (1.3 desde a segunda rodada da SBGP; antes, 1.4). O PDTIC aberto no sistema já
  * nasce com os princípios do art. 4º nela, como itens comuns do órgão (PD01 a PD11,
  * de origem `art4`, marcados como critério de priorização), e o passo nasce feito
  * (F2). Os PDTICs abertos antes disso e o registrado fora do sistema não os têm.
@@ -438,17 +438,20 @@ const ITEM_DA_SECAO_PDTIC: Record<string, string> = {
   equipe_elaboracao: 'pessoa',
   documentos_referencia: 'documento',
   estrategias: 'estratégia',
-  instrumentos_ausentes: 'instrumento',
   principios_diretrizes: 'princípio ou diretriz',
   objetivos_tic: 'objetivo',
-  ativos: 'solução ou ativo',
+  ativos: 'sistema ou serviço',
+  // Segunda rodada da SBGP (2026-12-17): as seções novas do 2.3, do 2.4 e do 2.6
+  infraestrutura: 'item de infraestrutura',
+  quadro_pessoal_unidades: 'unidade',
+  areas_demandantes: 'área demandante',
+  programas: 'programa',
   swot_forcas: 'força',
   swot_fraquezas: 'fraqueza',
   swot_oportunidades: 'oportunidade',
   swot_ameacas: 'ameaça',
   necessidades_informacao: 'necessidade de informação',
   necessidades: 'necessidade',
-  aquisicoes_ia: 'aquisição',
   metas: 'meta',
   acoes: 'ação',
   contratacoes: 'contratação',

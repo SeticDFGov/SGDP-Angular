@@ -12,10 +12,10 @@
     </ng-container>
     <ng-container *ngIf="!doOrgao">
       <p class="text-sm text-gray-700 leading-relaxed mt-1">
-        Cada órgão adapta a própria cópia no passo em que planeja a elaboração do PDTIC. O desenho sai sozinho, no padrão do guia.
+        O desenho sai sozinho, no padrão do guia, e é a figura que os órgãos recebem no passo "Planejar a elaboração" do PDTIC.
       </p>
-      <p class="text-xs text-gray-500 italic mt-2">A mudança no modelo vale para os órgãos que ainda não adaptaram o fluxo. Quem já
-        adaptou vê o aviso "o modelo mudou" e escolhe entre a adaptação e o modelo novo.</p>
+      <p class="text-xs text-gray-500 italic mt-2">A mudança no modelo vale para todos os órgãos que usam a figura do sistema. O órgão
+        que enviou uma figura própria no lugar continua com a dele.</p>
     </ng-container>
 
     <p *ngIf="carregandoLista && lista.length === 0" role="status" class="mt-3 text-sm text-gray-600">Carregando os fluxos...</p>
