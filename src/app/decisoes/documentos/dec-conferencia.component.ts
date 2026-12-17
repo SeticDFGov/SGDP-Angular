@@ -19,6 +19,7 @@ import {
 import { DecDocumentosService } from '../services/dec-documentos.service';
 import { DecCadastrosService } from '../services/dec-cadastros.service';
 import { DecTermosComponent } from '../shared/dec-termos.component';
+import { DecNovoTermoComponent } from '../shared/dec-novo-termo.component';
 import { DecProcessoFormComponent, problemasDoProcesso, processoLimpo, processoVazio } from '../shared/dec-processo-form.component';
 import {
   SITUACOES_EDITAVEIS,
@@ -31,6 +32,13 @@ import {
   seloSituacao,
   tamanhoLegivel
 } from '../shared/dec-rotulos';
+
+/** Os tipos que só fundamentam a decisão e não vão para a página pública (DecDominios.TiposFundamento no servidor). */
+const TIPOS_FUNDAMENTO = ['relatorio/voto', 'informacao tecnica', 'oficio'];
+
+function normalizarTexto(texto: string): string {
+  return texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+}
 
 type ModoProcesso = 'existente' | 'novo' | 'nenhum';
 
@@ -102,7 +110,7 @@ function detalheDoTexto(t: Record<ChaveDetalhe, string>): DecDetalhe {
 @Component({
   selector: 'app-dec-conferencia',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, DecTermosComponent, DecProcessoFormComponent],
+  imports: [CommonModule, FormsModule, RouterModule, DecTermosComponent, DecProcessoFormComponent, DecNovoTermoComponent],
   templateUrl: './dec-conferencia.component.html'
 })
 export class DecConferenciaComponent implements OnInit, AfterViewChecked {
@@ -250,6 +258,23 @@ export class DecConferenciaComponent implements OnInit, AfterViewChecked {
 
   get tipos(): DecVocabularioItem[] {
     return (this.vocabulario?.Tipos ?? []).filter(t => t.Ativo || t.Id === this.TipoId);
+  }
+
+  /** O tipo que a IA achou e não está na lista ("Tipo: Portaria"): vai pronto para o "Novo tipo". */
+  get tipoForaDoVocabulario(): string | null {
+    const t = this.doc()?.TermosForaDoVocabulario?.find(x => x.startsWith('Tipo: '));
+    return t ? t.slice(6).trim() || null : null;
+  }
+
+  /** Tipo que não vai para a página pública (fundamenta a decisão): o aviso evita publicar achando que aparece. */
+  get tipoForaDaPagina(): boolean {
+    const nome = this.vocabulario?.Tipos.find(t => t.Id === this.TipoId)?.Nome;
+    return !!nome && TIPOS_FUNDAMENTO.includes(normalizarTexto(nome));
+  }
+
+  tipoCriado(item: DecVocabularioItem): void {
+    if (this.vocabulario && !this.vocabulario.Tipos.some(t => t.Id === item.Id)) this.vocabulario.Tipos = [...this.vocabulario.Tipos, item];
+    this.TipoId = item.Id;
   }
 
   get desfechosTermos(): DecVocabularioItem[] {

@@ -180,7 +180,8 @@
           <div *ngIf="modo === 'novo'">
             <p class="text-xs text-gray-500 italic mb-3">Os campos vêm com o que a IA achou no texto. O processo é criado ao salvar.</p>
             <app-dec-processo-form [form]="novoProcesso" [vocabulario]="v" idBase="dec-conf-novo" [tentou]="tentou"
-                                   [tecnologiasSugeridas]="d.Sugestao?.TecnologiaIds ?? []" [temasSugeridos]="d.Sugestao?.TemaIds ?? []"></app-dec-processo-form>
+                                   [tecnologiasSugeridas]="d.Sugestao?.TecnologiaIds ?? []" [temasSugeridos]="d.Sugestao?.TemaIds ?? []"
+                                   [emissorSugerido]="d.Sugestao?.EmissorId ? null : (d.Sugestao?.Emissor ?? null)"></app-dec-processo-form>
           </div>
         </fieldset>
 
@@ -194,6 +195,8 @@
               <option [ngValue]="null">Escolha o tipo</option>
               <option *ngFor="let t of tipos" [ngValue]="t.Id">{{ t.Nome }}</option>
             </select>
+            <app-dec-novo-termo lista="tipos" [existentes]="v.Tipos" idBase="dec-conf" [sugestao]="tipoForaDoVocabulario" (criado)="tipoCriado($event)"></app-dec-novo-termo>
+            <p *ngIf="tipoForaDaPagina" class="text-xs text-amber-800 mt-1">Este tipo fundamenta a decisão e não aparece na página pública.</p>
           </div>
           <div>
             <label for="dec-conf-numero" class="block text-sm font-semibold text-gray-900 mb-1">Número do documento</label>

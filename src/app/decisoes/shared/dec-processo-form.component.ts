@@ -1,7 +1,8 @@
 import { Component, Input, OnChanges, SimpleChanges } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { DecProcessoForm, DecVocabulario } from '../../../api/decisoes/interface';
+import { DecProcessoForm, DecVocabulario, DecVocabularioItem } from '../../../api/decisoes/interface';
+import { DecNovoTermoComponent } from './dec-novo-termo.component';
 import { DecTermosComponent } from './dec-termos.component';
 import { formatarReais, lerReais, problemaDoValor } from './dec-rotulos';
 
@@ -51,7 +52,7 @@ export function processoLimpo(f: DecProcessoForm): DecProcessoForm {
 @Component({
   selector: 'app-dec-processo-form',
   standalone: true,
-  imports: [CommonModule, FormsModule, DecTermosComponent],
+  imports: [CommonModule, FormsModule, DecTermosComponent, DecNovoTermoComponent],
   templateUrl: './dec-processo-form.component.html'
 })
 export class DecProcessoFormComponent implements OnChanges {
@@ -62,6 +63,8 @@ export class DecProcessoFormComponent implements OnChanges {
   /** Ids sugeridos pela IA (marcados nas listas). */
   @Input() tecnologiasSugeridas: number[] = [];
   @Input() temasSugeridos: number[] = [];
+  /** Emissor que a IA achou e não está na lista: vai pronto para o "Novo emissor". */
+  @Input() emissorSugerido: string | null = null;
 
   valorTexto = '';
   /** A pessoa já saiu do campo do valor: o erro dele aparece sem esperar a tentativa de salvar. */
@@ -72,6 +75,11 @@ export class DecProcessoFormComponent implements OnChanges {
     if (!mudancas['form']) return;
     this.valorTexto = formatarReais(this.form?.ValorEstimado);
     this.saiuDoValor = false;
+  }
+
+  emissorCriado(item: DecVocabularioItem): void {
+    if (!this.vocabulario.Emissores.some(e => e.Id === item.Id)) this.vocabulario.Emissores = [...this.vocabulario.Emissores, item];
+    this.form.EmissorId = item.Id;
   }
 
   get problemas(): Record<string, string> {

@@ -60,6 +60,7 @@ html.tema-alto-contraste .bg-blue-50{background-color:#000}
 html.tema-alto-contraste .bg-blue-100{background-color:#000}
 html.tema-alto-contraste .bg-blue-500{background-color:#000;box-shadow:inset 0 0 0 2px #80c8ff}
 html.tema-alto-contraste .bg-blue-600{background-color:#000;box-shadow:inset 0 0 0 2px #80c8ff}
+html.tema-alto-contraste .bg-blue-700{background-color:#000;box-shadow:inset 0 0 0 2px #80c8ff}
 html.tema-alto-contraste .bg-blue-900{background-color:#000;box-shadow:inset 0 0 0 2px #80c8ff}
 html.tema-alto-contraste .bg-cyan-100{background-color:#000}
 html.tema-alto-contraste .bg-emerald-100{background-color:#000}
@@ -184,6 +185,7 @@ html.tema-alto-contraste .file\:text-white::file-selector-button{color:#fff}
 @media (hover: hover){html.tema-alto-contraste .hover\:bg-blue-100:hover{background-color:#000}}
 @media (hover: hover){html.tema-alto-contraste .hover\:bg-blue-200:hover{background-color:#000}}
 @media (hover: hover){html.tema-alto-contraste .hover\:bg-blue-700:hover{background-color:#000;box-shadow:inset 0 0 0 2px #80c8ff}}
+@media (hover: hover){html.tema-alto-contraste .hover\:bg-blue-800:hover{background-color:#000;box-shadow:inset 0 0 0 2px #80c8ff}}
 @media (hover: hover){html.tema-alto-contraste .hover\:bg-gray-50:hover{background-color:#000}}
 @media (hover: hover){html.tema-alto-contraste .hover\:bg-gray-100:hover{background-color:#000}}
 @media (hover: hover){html.tema-alto-contraste .hover\:bg-gray-300:hover{background-color:#000}}

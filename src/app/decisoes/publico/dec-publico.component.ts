@@ -57,7 +57,8 @@ const ROTULO_FILTRO: Record<ChaveFiltro, string> = {
   area: 'Tecnologia',
   eixo: 'Tema',
   mes: 'Mês',
-  emissor: 'Emissor'
+  emissor: 'Emissor',
+  tipo: 'Tipo'
 };
 
 /**
@@ -65,7 +66,8 @@ const ROTULO_FILTRO: Record<ChaveFiltro, string> = {
  * sem login, no visual do painel público da Supervisão Contínua. Desde 2026-12-07 (material do
  * cliente) é uma linha por decisão:
  *
- * - números (decisões e órgãos) pelo que a busca e os filtros deixam;
+ * - números (documentos e órgãos) pelo que a busca e os filtros deixam, com os documentos por tipo
+ *   (decisão, portaria, parecer...), que também filtram;
  * - aviso "Sobre esta página": os resumos não substituem os originais, nos sites do TCDF, da PGDF
  *   e do SINJ-DF;
  * - busca livre sem acento nem caixa (também no resumo detalhado), com o termo realçado;
@@ -122,6 +124,7 @@ export class DecPublicoComponent implements OnInit {
   readonly eixo = signal<ReadonlySet<string>>(new Set<string>());
   readonly mes = signal<ReadonlySet<string>>(new Set<string>());
   readonly emissor = signal<ReadonlySet<string>>(new Set<string>());
+  readonly tipo = signal<ReadonlySet<string>>(new Set<string>());
   readonly ordem = signal<{ col: Coluna; asc: boolean }>({ col: 'data', asc: false });
   readonly abertos = signal<ReadonlySet<number>>(new Set<number>());
   readonly incorporarAberto = signal(false);
@@ -142,7 +145,7 @@ export class DecPublicoComponent implements OnInit {
     const total = (n: number) => filtro ? `de ${this.inteiro.format(n)} no total` : 'no índice';
     const orgaos = (lista: DecisaoP[]) => new Set(lista.map(d => d.Orgao)).size;
     return [
-      { rotulo: 'Decisões', icone: 'gavel', numero: res.length, contexto: total(this.decisoes().length) },
+      { rotulo: 'Documentos', icone: 'description', numero: res.length, contexto: total(this.decisoes().length) },
       { rotulo: 'Órgãos', icone: 'apartment', numero: orgaos(res), contexto: total(orgaos(this.decisoes())) }
     ].map(c => ({ ...c, texto: this.inteiro.format(c.numero) }));
   });
@@ -151,6 +154,15 @@ export class DecPublicoComponent implements OnInit {
   readonly opcoesEixo = computed(() => this.opcoes('eixo'));
   readonly opcoesMes = computed(() => this.opcoes('mes'));
   readonly opcoesEmissor = computed(() => this.opcoes('emissor'));
+
+  /** Quantos documentos de cada tipo, pelos outros filtros (o escolhido fica, mesmo com zero); da maior quantidade para a menor. */
+  readonly porTipo = computed(() => {
+    const contagem = this.contar('tipo');
+    const escolhidos = this.tipo();
+    const nomes = new Set<string>([...contagem.keys(), ...escolhidos]);
+    return [...nomes].map(nome => ({ nome, quantidade: contagem.get(nome) ?? 0, escolhido: escolhidos.has(nome) }))
+      .sort((a, b) => b.quantidade - a.quantidade || a.nome.localeCompare(b.nome, 'pt-BR'));
+  });
 
   /** As recomendações que vêm de alguma das decisões que a busca e os filtros deixam. */
   readonly recomendacoesDoFiltro = computed(() => {
@@ -190,14 +202,15 @@ export class DecPublicoComponent implements OnInit {
     });
   });
 
-  readonly contagemTexto = computed(() => this.plural(this.resultado().length, 'decisão', 'decisões'));
+  readonly contagemTexto = computed(() => this.plural(this.resultado().length, 'documento', 'documentos'));
 
   readonly filtrosAtuais = computed<FiltrosPagina>(() => ({
     q: this.q(),
     area: [...this.area()],
     eixo: [...this.eixo()],
     mes: [...this.mes()],
-    emissor: [...this.emissor()]
+    emissor: [...this.emissor()],
+    tipo: [...this.tipo()]
   }));
 
   readonly resumoFiltros = computed(() => this.chips().map(c => c.rotulo).join('; '));
@@ -259,6 +272,7 @@ export class DecPublicoComponent implements OnInit {
       case 'area': return this.area();
       case 'eixo': return this.eixo();
       case 'mes': return this.mes();
+      case 'tipo': return this.tipo();
       default: return this.emissor();
     }
   }
@@ -320,7 +334,7 @@ export class DecPublicoComponent implements OnInit {
 
   /** Nome do botão para o leitor de tela: começa pelo texto visível e diz qual decisão abre. */
   rotuloDetalhar(d: DecisaoP): string {
-    return `Resumo: ${d.Orgao}, ${d.Decisao || d.Tipo || 'decisão'}`;
+    return `Resumo: ${d.Orgao}, ${d.Decisao || d.Tipo || 'documento'}`;
   }
 
   porId(_: number, d: DecisaoP): number {
@@ -380,6 +394,7 @@ export class DecPublicoComponent implements OnInit {
       case 'area': return this.area;
       case 'eixo': return this.eixo;
       case 'mes': return this.mes;
+      case 'tipo': return this.tipo;
       default: return this.emissor;
     }
   }
@@ -389,6 +404,7 @@ export class DecPublicoComponent implements OnInit {
       case 'area': return d.Tecnologias;
       case 'eixo': return d.Temas;
       case 'mes': return d.mes ? [d.mes] : [];
+      case 'tipo': return d.Tipo ? [d.Tipo] : [];
       default: return [d.Emissor];
     }
   }
@@ -430,7 +446,7 @@ export class DecPublicoComponent implements OnInit {
 
   private depoisDoFiltro(): void {
     const n = this.resultado().length;
-    this.anunciar(n ? `${this.plural(n, 'decisão encontrada', 'decisões encontradas')}.` : 'Nenhuma decisão com esses filtros.');
+    this.anunciar(n ? `${this.plural(n, 'documento encontrado', 'documentos encontrados')}.` : 'Nenhum documento com esses filtros.');
     this.gravarNoEndereco();
   }
 
@@ -458,6 +474,7 @@ export class DecPublicoComponent implements OnInit {
     this.eixo.set(new Set(f.eixo));
     this.mes.set(new Set(f.mes));
     this.emissor.set(new Set(f.emissor));
+    this.tipo.set(new Set(f.tipo));
     if (veioDoHash) this.gravarNoEndereco();
   }
 
