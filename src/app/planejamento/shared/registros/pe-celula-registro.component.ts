@@ -52,7 +52,8 @@ export function opcaoLigacao(id: number, codigo: string | null, rotulo: string):
  * ligações vêm da tabela, carregadas uma vez por coluna.
  *
  * O erro da célula fica embaixo do controle, ligado por `aria-describedby`, com
- * `aria-invalid`. Enter num campo de uma linha pede para salvar a linha.
+ * `aria-invalid`. As teclas de planilha (Enter, setas, Esc, colar várias linhas)
+ * são da tabela, que as recebe por propagação.
  */
 @Component({
   selector: 'app-pe-celula-registro',
@@ -80,7 +81,7 @@ export class PeCelulaRegistroComponent {
   @Input() erro: string | null = null;
   @Output() readonly valorChange = new EventEmitter<unknown>();
   @Output() readonly escolhidosChange = new EventEmitter<PeVinculo[]>();
-  /** Enter num campo de uma linha: salvar a linha. */
+  /** Enter num campo de uma linha (a priorização salva a linha; a tabela de registros usa as próprias teclas). */
   @Output() readonly salvar = new EventEmitter<void>();
 
   readonly tamanhoSei = TAMANHO_SEI;
@@ -305,10 +306,18 @@ export class PeCelulaRegistroComponent {
     if (arrumado !== this.valor) this.mudar(arrumado);
   }
 
-  /** Enter num campo de uma linha salva a linha (no texto longo, o Enter quebra a linha). */
-  aoEnter(evento: Event): void {
-    evento.preventDefault();
+  /** Enter num número: escreve no jeito brasileiro antes de a tabela salvar a linha e descer. */
+  aoEnter(): void {
     if (this.numerico) this.arrumarNumero();
     this.salvar.emit();
+  }
+
+  /** Esc na lista aberta: fecha e devolve o foco ao botão (a tabela não desfaz nada). */
+  fecharLista(evento: Event): void {
+    evento.stopPropagation();
+    this.aberta = false;
+    this.busca = '';
+    const botao = typeof document !== 'undefined' ? document.getElementById(this.idBase) : null;
+    botao?.focus();
   }
 }

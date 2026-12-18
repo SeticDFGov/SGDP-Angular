@@ -2,7 +2,7 @@
 
   <!-- Cabeçalho da página inteira, como o do painel público da Supervisão -->
   <header *ngIf="!incorporado" class="bg-blue-900 text-white">
-    <div class="max-w-6xl mx-auto px-4 py-5 flex flex-wrap items-center gap-4">
+    <div class="max-w-screen-2xl mx-auto px-4 py-5 flex flex-wrap items-center gap-4">
       <img src="assets/marca-gdf-branca.png" alt="Governo do Distrito Federal" class="h-10 w-auto">
       <div class="flex-1 min-w-0">
         <p class="text-xs text-blue-100">Secretaria de Estado de Governança Digital e Integração · SGDI/DF</p>
@@ -17,7 +17,7 @@
     </div>
   </header>
 
-  <main id="conteudo" tabindex="-1" [ngClass]="incorporado ? 'p-3' : 'max-w-6xl mx-auto px-4 py-6'">
+  <main id="conteudo" tabindex="-1" [ngClass]="incorporado ? 'p-3' : 'max-w-screen-2xl mx-auto px-4 py-6'">
 
     <!-- Quadro incorporado: título curto e o link da página inteira -->
     <div *ngIf="incorporado" class="flex flex-wrap items-center justify-between gap-2 mb-3">

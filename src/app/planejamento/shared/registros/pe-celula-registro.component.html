@@ -4,7 +4,7 @@
   <input *ngIf="tipo === 'texto_curto'" #campoTexto [id]="idBase" [attr.type]="formato === 'url' ? 'url' : 'text'"
          [attr.inputmode]="formato === 'sei' ? 'numeric' : null" [attr.maxlength]="formato === 'sei' ? tamanhoSei : null"
          [attr.placeholder]="formato === 'sei' ? '00000-00000000/0000-00' : null" [attr.autocomplete]="formato ? 'off' : null"
-         [ngModel]="valor" (ngModelChange)="mudarTexto($event, campoTexto)" (keydown.enter)="aoEnter($event)"
+         [ngModel]="valor" (ngModelChange)="mudarTexto($event, campoTexto)" (keydown.enter)="aoEnter()"
          [attr.aria-labelledby]="rotuladoPor" [attr.aria-describedby]="descritores" [attr.aria-invalid]="erro ? true : null"
          [attr.aria-required]="campo.Obrigatorio || null"
          class="w-full px-2 py-1.5 border rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -22,7 +22,7 @@
   <div *ngIf="numerico" class="flex items-center gap-1">
     <span *ngIf="tipo === 'moeda'" class="text-sm text-gray-600" aria-hidden="true">R$</span>
     <input [id]="idBase" type="text" [attr.inputmode]="inteiro ? 'numeric' : 'decimal'" [ngModel]="valor" (ngModelChange)="mudar($event)"
-           (blur)="arrumarNumero()" (keydown.enter)="aoEnter($event)"
+           (blur)="arrumarNumero()" (keydown.enter)="aoEnter()"
            [attr.aria-labelledby]="rotuladoPor" [attr.aria-describedby]="descritores" [attr.aria-invalid]="erro ? true : null"
            [attr.aria-required]="campo.Obrigatorio || null"
            class="w-full min-w-0 px-2 py-1.5 border rounded-md text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -33,7 +33,7 @@
 
   <!-- Data -->
   <input *ngIf="tipo === 'data'" [id]="idBase" type="date" [attr.max]="maximoData" [ngModel]="valor" (ngModelChange)="mudar($event)"
-         (keydown.enter)="aoEnter($event)"
+         (keydown.enter)="aoEnter()"
          [attr.aria-labelledby]="rotuladoPor" [attr.aria-describedby]="descritores" [attr.aria-invalid]="erro ? true : null"
          [attr.aria-required]="campo.Obrigatorio || null"
          class="w-full px-2 py-1.5 border rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -83,7 +83,7 @@
       <span class="min-w-0 break-words"><span class="sr-only">{{ nome }}: </span>{{ resumoEscolhidos }}</span>
       <span class="material-icons text-base text-gray-500" aria-hidden="true">{{ aberta ? 'expand_less' : 'expand_more' }}</span>
     </button>
-    <fieldset *ngIf="aberta" [id]="idBase + '-lista'" class="mt-1 rounded-md border border-gray-200 bg-white p-2">
+    <fieldset *ngIf="aberta" [id]="idBase + '-lista'" (keydown.escape)="fecharLista($event)" class="mt-1 rounded-md border border-gray-200 bg-white p-2">
       <legend class="sr-only">{{ nome }}</legend>
       <div *ngIf="comBusca" class="mb-1">
         <label [for]="idBase + '-busca'" class="sr-only">Buscar em {{ nome }}</label>

@@ -11,7 +11,7 @@ import { CATALOGO_PGIA, PeFonteRegistros } from '../../services/pe-registros.ser
 import { mensagemErroPe } from '../pe-erros';
 import { PeConfirmacaoService } from '../pe-confirmacao.service';
 import { rotuloCatalogo } from '../pe-modelo-rotulos';
-import { OpcoesDaColuna, PeCelulaRegistroComponent, opcaoLigacao } from './pe-celula-registro.component';
+import { OpcoesDaColuna, PeCelulaRegistroComponent, normalizarBusca, opcaoLigacao } from './pe-celula-registro.component';
 import { PeRegistroEdicaoComponent } from './pe-registro-edicao.component';
 import {
   EstadoRegistro, campoDoQualDepende, campoInativo, dicaDoCampo, ehLigacao, erroDoCampo, errosDoServidor, estadoInicial, montarForm,
@@ -20,6 +20,64 @@ import {
 
 /** Tipos que a célula não edita: o texto rico e o arquivo abrem o painel do registro. */
 const NO_PAINEL: ReadonlySet<string> = new Set(['texto_rico', 'arquivo']);
+
+/** Linhas novas que uma colagem pode abrir de uma vez. */
+const MAX_LINHAS_COLADAS = 200;
+
+/** Quanto tempo a marca "salva" fica no cabeçalho da linha depois de gravar. */
+const MARCA_SALVA_MS = 2500;
+
+/**
+ * O texto copiado de uma planilha (Excel, LibreOffice, Google Planilhas): linhas
+ * separadas por quebra, colunas por tabulação; a célula com quebra ou aspas vem
+ * entre aspas, com as aspas internas dobradas.
+ */
+export function lerGrade(texto: string): string[][] {
+  const linhas: string[][] = [];
+  let linha: string[] = [];
+  let celula = '';
+  let aspas = false;
+  for (let i = 0; i < texto.length; i++) {
+    const ch = texto[i];
+    if (aspas) {
+      if (ch !== '"') celula += ch;
+      else if (texto[i + 1] === '"') {
+        celula += '"';
+        i++;
+      } else aspas = false;
+      continue;
+    }
+    if (ch === '"' && celula === '') aspas = true;
+    else if (ch === '\t') {
+      linha.push(celula);
+      celula = '';
+    } else if (ch === '\n') {
+      linha.push(celula);
+      linhas.push(linha);
+      linha = [];
+      celula = '';
+    } else if (ch !== '\r') celula += ch;
+  }
+  if (celula !== '' || linha.length) {
+    linha.push(celula);
+    linhas.push(linha);
+  }
+  return linhas;
+}
+
+/** "31/12/2026", "31/12/26" ou "2026-12-31" no formato da API; vazio é vazio; o resto, nulo. */
+function dataColada(texto: string): string | null {
+  if (!texto) return '';
+  const iso = /^(\d{4})-(\d{2})-(\d{2})/.exec(texto);
+  if (iso) return `${iso[1]}-${iso[2]}-${iso[3]}`;
+  const br = /^(\d{1,2})\/(\d{1,2})\/(\d{2}|\d{4})$/.exec(texto);
+  if (!br) return null;
+  const ano = br[3].length === 2 ? `20${br[3]}` : br[3];
+  return `${ano}-${br[2].padStart(2, '0')}-${br[1].padStart(2, '0')}`;
+}
+
+const RESPOSTAS_SIM = new Set(['sim', 's', 'x', 'yes', 'true', '1']);
+const RESPOSTAS_NAO = new Set(['nao', 'n', 'no', 'false', '0']);
 
 /** Uma linha da tabela: o registro gravado (ou nenhum, na linha nova) e o que está sendo digitado nela. */
 interface Linha {
@@ -35,6 +93,8 @@ interface Linha {
   erroGeral: string | null;
   tentou: boolean;
   salvando: boolean;
+  /** Acabou de gravar: o cabeçalho da linha mostra "salva" por alguns segundos. */
+  salva: boolean;
 }
 
 interface Painel {
@@ -50,8 +110,21 @@ const SEM_VINCULOS: PeVinculo[] = [];
  * descer, para a ordem). Cada linha grava sozinha pela API de registros que já
  * existia (POST na linha nova, PUT na gravada): uma linha com erro não segura as
  * outras, e nada do que foi digitado nas demais se perde. Com mais de uma linha
- * alterada, "Salvar as linhas alteradas" grava uma de cada vez. Enter num campo
- * de uma linha salva a linha.
+ * alterada, "Salvar as linhas alteradas" grava uma de cada vez.
+ *
+ * Jeito de planilha (pedido de 2026-12-17):
+ * - Enter salva a linha e vai para a mesma coluna da linha de baixo; na última,
+ *   abre uma linha nova. Shift+Enter sobe. No texto longo o Enter quebra a linha
+ *   e quem salva e desce é o Ctrl+Enter.
+ * - Setas para cima e para baixo trocam de linha nos campos de uma linha só
+ *   (fora a data e os seletores, que usam as setas).
+ * - Esc desfaz a mudança da célula (volta ao gravado).
+ * - Colar várias linhas ou colunas copiadas de uma planilha preenche a partir da
+ *   célula do cursor e abre as linhas que faltarem; quem salva é a pessoa.
+ * - A linha completa e alterada se salva sozinha quando o foco sai dela (a
+ *   incompleta só fica marcada, sem mensagem: a conferência aparece ao salvar).
+ * - Na tabela editável vazia já há uma linha em branco; a linha nova só conta
+ *   como alteração depois de receber algum valor.
  *
  * - A conferência roda ao salvar (e, depois da primeira tentativa, a cada
  *   mudança), por célula, com `aria-invalid` e a mensagem embaixo do controle; o
@@ -76,12 +149,14 @@ const SEM_VINCULOS: PeVinculo[] = [];
   imports: [CommonModule, DialogoDirective, PeCelulaRegistroComponent, PeRegistroEdicaoComponent],
   templateUrl: './pe-tabela-registros.component.html',
   styles: [`
-    .pe-col-estreita { min-width: 8rem; }
+    .pe-col-estreita { min-width: 9rem; }
     .pe-col-media { min-width: 11rem; }
     .pe-col-larga { min-width: 16rem; }
     .pe-compacta .pe-col-larga { min-width: 10rem; }
     .pe-col-acoes { width: 1%; }
     .pe-celula-leitura { white-space: pre-line; }
+    /* A linha com o cursor: uma barra na cor do foco do tema, à esquerda */
+    tr.pe-linha:focus-within > th { box-shadow: inset 3px 0 0 var(--foco, #2b7fff); }
   `],
   // Elemento de bloco: o espaço vertical da pilha em volta vale para ele (em linha, o padrão, não vale)
   host: { class: 'block' }
@@ -175,7 +250,13 @@ export class PeTabelaRegistrosComponent implements OnChanges, AfterViewChecked, 
       }),
       ...novas
     ];
+    this.garantirLinhaVazia();
     this.avisarSujo();
+  }
+
+  /** A tabela editável nunca fica sem linha: sem nenhuma, aparece uma em branco. */
+  private garantirLinhaVazia(): void {
+    if (this.dados.PodeEditar && this.linhas.length === 0) this.linhas = [this.linhaDe(null)];
   }
 
   private linhaDe(registro: PeRegistro | null, chave?: string): Linha {
@@ -186,12 +267,13 @@ export class PeTabelaRegistrosComponent implements OnChanges, AfterViewChecked, 
       registro,
       estado,
       retrato: JSON.stringify(montarForm(secao, estado, registro)),
-      // A linha nova é uma mudança não salva desde que aparece
-      sujo: !registro,
+      // A linha nova só conta como alteração depois de receber algum valor
+      sujo: false,
       erros: {},
       erroGeral: null,
       tentou: false,
-      salvando: false
+      salvando: false,
+      salva: false
     };
   }
 
@@ -275,6 +357,11 @@ export class PeTabelaRegistrosComponent implements OnChanges, AfterViewChecked, 
     const n = this.linhas.filter(l => l.registro).length;
     return n === 0 ? 'Nenhum registro.' : n === 1 ? '1 registro.' : `${n} registros.`;
   }
+
+  /** As teclas de planilha, em uma frase (na legenda da tabela e embaixo dela). */
+  readonly dicaTeclado = 'Como numa planilha: Enter salva a linha e desce (na última, abre uma linha nova); Shift+Enter sobe; '
+    + 'as setas para cima e para baixo trocam de linha; Esc desfaz a célula; no texto longo, Ctrl+Enter salva e desce. '
+    + 'Dá para colar várias linhas copiadas de uma planilha. A linha completa se salva sozinha quando você sai dela.';
 
   get alteradas(): number {
     return this.linhas.filter(l => l.sujo).length;
@@ -362,7 +449,11 @@ export class PeTabelaRegistrosComponent implements OnChanges, AfterViewChecked, 
       else delete erros[campo.Chave];
       l.erros = erros;
     }
-    l.sujo = !l.registro || JSON.stringify(montarForm(this.dados.Secao, l.estado, l.registro)) !== l.retrato;
+    this.atualizarSujo(l);
+  }
+
+  private atualizarSujo(l: Linha): void {
+    l.sujo = JSON.stringify(montarForm(this.dados.Secao, l.estado, l.registro)) !== l.retrato;
     this.avisarSujo();
   }
 
@@ -374,14 +465,238 @@ export class PeTabelaRegistrosComponent implements OnChanges, AfterViewChecked, 
     Promise.resolve().then(() => this.alterado.emit(sujo));
   }
 
+  /** Linha nova no fim; se já há uma em branco, o foco vai para ela (não empilha linhas vazias). */
   incluir(): void {
     if (!this.dados.PodeEditar) return;
+    const vazia = this.linhas.find(l => !l.registro && !l.sujo);
+    const linha = vazia ?? this.novaLinha();
+    this.focoPendente = this.idPrimeiraCelula(linha);
+    this.acessibilidade.anunciar(vazia ? 'Linha em branco no fim da tabela.' : 'Linha nova no fim da tabela.');
+  }
+
+  private novaLinha(): Linha {
     const linha = this.linhaDe(null);
     this.linhas = [...this.linhas, linha];
-    const primeiro = this.colunas.find(c => !this.celulaSoLeitura(linha, c));
-    this.focoPendente = primeiro ? this.idCelula(linha, primeiro) : null;
-    this.acessibilidade.anunciar('Linha nova no fim da tabela.');
-    this.avisarSujo();
+    return linha;
+  }
+
+  private idPrimeiraCelula(l: Linha): string | null {
+    const primeiro = this.colunas.find(c => !this.celulaSoLeitura(l, c));
+    return primeiro ? this.idCelula(l, primeiro) : null;
+  }
+
+  // ── Teclado e colagem (jeito de planilha) ─────────────────────────────────
+
+  /** A linha e a coluna do controle (pelos atributos da célula). */
+  private posicao(alvo: EventTarget | null): { linha: Linha; coluna: number } | null {
+    const el = alvo as HTMLElement | null;
+    const td = el?.closest?.('td[data-coluna]') as HTMLElement | null;
+    const tr = td?.closest('tr[data-linha]') as HTMLElement | null;
+    if (!td || !tr) return null;
+    const linha = this.linhas.find(l => l.chave === tr.dataset['linha']);
+    const coluna = this.colunas.findIndex(c => c.Chave === td.dataset['coluna']);
+    return linha && coluna >= 0 ? { linha, coluna } : null;
+  }
+
+  teclado(evento: KeyboardEvent): void {
+    if (!this.dados.PodeEditar || evento.defaultPrevented || evento.isComposing) return;
+    const alvo = evento.target as HTMLElement;
+    // A lista de escolha múltipla aberta cuida das próprias teclas
+    if (alvo.closest('fieldset')) return;
+    const pos = this.posicao(alvo);
+    if (!pos) return;
+    const { linha, coluna } = pos;
+    const tag = alvo.tagName;
+    if (evento.key === 'Enter') {
+      if (tag === 'BUTTON' || evento.altKey) return;
+      if (tag === 'TEXTAREA' && !(evento.ctrlKey || evento.metaKey)) return;
+      evento.preventDefault();
+      this.confirmarEMover(linha, coluna, evento.shiftKey ? -1 : 1);
+    } else if (evento.key === 'Escape') {
+      if (this.desfazerCelula(linha, this.colunas[coluna])) {
+        evento.preventDefault();
+        evento.stopPropagation();
+      }
+    } else if ((evento.key === 'ArrowDown' || evento.key === 'ArrowUp') && !evento.altKey && !evento.shiftKey && !evento.ctrlKey
+      && !evento.metaKey && tag === 'INPUT' && (alvo as HTMLInputElement).type !== 'date') {
+      evento.preventDefault();
+      this.irPara(linha, coluna, evento.key === 'ArrowDown' ? 1 : -1, false);
+    }
+  }
+
+  /** Enter: salva a linha alterada e muda de linha (na última, para baixo, abre uma nova). */
+  private confirmarEMover(l: Linha, coluna: number, delta: 1 | -1): void {
+    if (l.salvando) return;
+    if (l.sujo) {
+      this.salvarLinha(l, false).then(ok => {
+        if (!ok) return;
+        this.marcarSalva(l);
+        this.irPara(l, coluna, delta, true);
+      });
+      return;
+    }
+    if (!l.registro && delta === 1 && this.linhas[this.linhas.length - 1] === l) {
+      this.acessibilidade.anunciar('Preencha esta linha antes de abrir outra.');
+      return;
+    }
+    this.irPara(l, coluna, delta, true);
+  }
+
+  private irPara(l: Linha, coluna: number, delta: 1 | -1, criar: boolean): void {
+    let destino: Linha | undefined = this.linhas[this.linhas.indexOf(l) + delta];
+    if (!destino) {
+      if (delta < 0 || !criar || !this.dados.PodeEditar) return;
+      destino = this.novaLinha();
+      this.acessibilidade.anunciar('Linha nova no fim da tabela.');
+    }
+    const campo = this.colunas[coluna];
+    this.focoPendente = campo && !this.celulaSoLeitura(destino, campo)
+      ? this.idCelula(destino, campo)
+      : (this.idPrimeiraCelula(destino) ?? (campo ? this.idCelula(destino, campo) : null));
+  }
+
+  /** Esc: a célula volta ao valor gravado. Falso quando não havia o que desfazer. */
+  private desfazerCelula(l: Linha, campo: PeCampoRegistro | undefined): boolean {
+    if (!campo || this.celulaSoLeitura(l, campo)) return false;
+    const original = estadoInicial(this.dados.Secao, l.registro);
+    const agora = JSON.stringify([l.estado.valores[campo.Chave], l.estado.vinculos[campo.Chave] ?? []]);
+    const antes = JSON.stringify([original.valores[campo.Chave], original.vinculos[campo.Chave] ?? []]);
+    if (agora === antes) return false;
+    l.estado.valores[campo.Chave] = original.valores[campo.Chave];
+    if (ehLigacao(campo.Tipo)) l.estado.vinculos[campo.Chave] = original.vinculos[campo.Chave] ?? [];
+    this.depoisDeMudar(l, campo);
+    this.acessibilidade.anunciar(l.registro ? 'Célula de volta ao valor salvo.' : 'Célula limpa.');
+    return true;
+  }
+
+  /** O foco saiu da linha: a linha alterada e completa se salva sozinha. */
+  aoSairDaLinha(l: Linha, evento: FocusEvent): void {
+    if (!this.noNavegador || !this.dados.PodeEditar) return;
+    const tr = evento.currentTarget as HTMLElement;
+    const para = evento.relatedTarget as Node | null;
+    if (para && tr.contains(para)) return;
+    // Sem destino (a lista da célula fechou, clique fora): confere depois de o foco assentar
+    setTimeout(() => {
+      if (tr.contains(document.activeElement)) return;
+      this.salvarSozinha(l);
+    });
+  }
+
+  private salvarSozinha(l: Linha): void {
+    if (!this.linhas.includes(l) || !l.sujo || l.salvando || this.salvandoTodas || !this.editavel(l) || this.painel) return;
+    // Incompleta: fica marcada, sem mensagem (a conferência aparece quando a pessoa salvar)
+    if (Object.keys(this.conferir(l)).length) return;
+    this.salvarLinha(l, false, false).then(ok => {
+      if (ok) this.marcarSalva(l);
+    });
+  }
+
+  private marcarSalva(l: Linha): void {
+    l.salva = true;
+    this.acessibilidade.anunciar(`${this.nome(l)} salva.`);
+    setTimeout(() => {
+      l.salva = false;
+    }, MARCA_SALVA_MS);
+  }
+
+  /** Colar várias células copiadas de uma planilha: preenche a partir do cursor e abre as linhas que faltarem. */
+  colar(evento: ClipboardEvent): void {
+    if (!this.dados.PodeEditar) return;
+    const alvo = evento.target as HTMLElement;
+    if (alvo.closest('fieldset') || (alvo.tagName !== 'INPUT' && alvo.tagName !== 'TEXTAREA')) return;
+    const original = evento.clipboardData?.getData('text/plain') ?? '';
+    const texto = original.replace(/\r?\n$/, '');
+    if (!texto.includes('\t') && !texto.includes('\n')) return;
+    // No texto longo, quebras sem tabulação são parágrafos; a coluna copiada de uma planilha termina com uma quebra
+    if (!texto.includes('\t') && alvo.tagName === 'TEXTAREA' && !/\r?\n$/.test(original)) return;
+    const pos = this.posicao(alvo);
+    if (!pos) return;
+    const grade = lerGrade(texto);
+    if (grade.length === 0) return;
+    evento.preventDefault();
+    let i = this.linhas.indexOf(pos.linha);
+    let linhasPreenchidas = 0;
+    let recusadas = 0;
+    let abertas = 0;
+    for (const valores of grade) {
+      let l: Linha | undefined = this.linhas[i];
+      while (l && !this.editavel(l)) l = this.linhas[++i];
+      if (!l) {
+        if (abertas >= MAX_LINHAS_COLADAS) break;
+        l = this.novaLinha();
+        abertas++;
+      }
+      i++;
+      valores.forEach((valor, j) => {
+        const campo = this.colunas[pos.coluna + j];
+        if (!campo || this.celulaSoLeitura(l!, campo)) return;
+        if (!this.aplicarColado(l!, campo, valor)) recusadas++;
+      });
+      if (l.tentou) l.erros = this.conferir(l);
+      this.atualizarSujo(l);
+      linhasPreenchidas++;
+    }
+    const frase = linhasPreenchidas === 1 ? '1 linha preenchida' : `${linhasPreenchidas} linhas preenchidas`;
+    const resto = recusadas === 0 ? '' : recusadas === 1
+      ? ' Uma célula não bateu com as opções da coluna e ficou como estava.'
+      : ` ${recusadas} células não bateram com as opções da coluna e ficaram como estavam.`;
+    const texto2 = `${frase} pela colagem. Confira e salve.${resto}`;
+    this.acessibilidade.anunciar(texto2);
+    if (recusadas) this.notificacoes.warning(texto2);
+  }
+
+  /** Põe o texto colado na célula, no formato do campo. Falso quando o texto não serve (opção que não existe, data inválida). */
+  private aplicarColado(l: Linha, campo: PeCampoRegistro, bruto: string): boolean {
+    const texto = campo.Tipo === 'texto_longo' ? bruto.trim() : bruto.replace(/\s+/g, ' ').trim();
+    const chave = campo.Chave;
+    const busca = normalizarBusca(texto);
+    if (ehLigacao(campo.Tipo)) {
+      const opcoes = this.opcoes[chave]?.opcoes ?? [];
+      const partes = campo.Config?.multipla ? texto.split(/[;,]/).map(t => t.trim()).filter(t => !!t) : (texto ? [texto] : []);
+      const achados: PeVinculo[] = [];
+      for (const parte of partes) {
+        const p = normalizarBusca(parte);
+        const o = opcoes.find(x => normalizarBusca(x.Codigo ?? '') === p || normalizarBusca(x.Rotulo) === p)
+          ?? opcoes.find(x => !!x.Codigo && p.startsWith(normalizarBusca(x.Codigo) + ' '));
+        if (!o || (l.registro && o.Id === l.registro.Id)) return false;
+        achados.push({ RegistroId: o.Id, Codigo: o.Codigo, Resumo: o.Rotulo });
+      }
+      l.estado.vinculos[chave] = achados;
+      return true;
+    }
+    switch (campo.Tipo) {
+      case 'sim_nao': {
+        const v = !texto ? null : RESPOSTAS_SIM.has(busca) ? true : RESPOSTAS_NAO.has(busca) ? false : undefined;
+        if (v === undefined) return false;
+        l.estado.valores[chave] = v;
+        return true;
+      }
+      case 'lista': {
+        const o = campo.Opcoes.find(x => normalizarBusca(x.Rotulo) === busca || normalizarBusca(x.Valor) === busca);
+        if (texto && !o) return false;
+        l.estado.valores[chave] = o ? o.Valor : '';
+        return true;
+      }
+      case 'lista_multipla': {
+        const valores: string[] = [];
+        for (const parte of texto.split(/[;,]/).map(t => normalizarBusca(t.trim())).filter(t => !!t)) {
+          const o = campo.Opcoes.find(x => normalizarBusca(x.Rotulo) === parte || normalizarBusca(x.Valor) === parte);
+          if (!o) return false;
+          if (!valores.includes(o.Valor)) valores.push(o.Valor);
+        }
+        l.estado.valores[chave] = valores;
+        return true;
+      }
+      case 'data': {
+        const data = dataColada(texto);
+        if (data === null) return false;
+        l.estado.valores[chave] = data;
+        return true;
+      }
+      default:
+        l.estado.valores[chave] = texto;
+        return true;
+    }
   }
 
   // ── Salvar ────────────────────────────────────────────────────────────────
@@ -398,7 +713,7 @@ export class PeTabelaRegistrosComponent implements OnChanges, AfterViewChecked, 
   }
 
   /** Grava uma linha. Resolve com verdadeiro quando gravou (ou não havia o que gravar). */
-  salvarLinha(l: Linha, comAviso = true): Promise<boolean> {
+  salvarLinha(l: Linha, comAviso = true, levarFoco = true): Promise<boolean> {
     if (l.salvando || !this.editavel(l)) return Promise.resolve(false);
     l.tentou = true;
     l.erroGeral = null;
@@ -440,7 +755,7 @@ export class PeTabelaRegistrosComponent implements OnChanges, AfterViewChecked, 
           const repetida = Object.values(doServidor).includes(mensagem);
           l.erroGeral = Object.keys(doServidor).length && repetida ? null : mensagem;
           const celula = this.colunas.find(c => l.erros[c.Chave]);
-          this.focoPendente = celula ? this.idCelula(l, celula) : `${this.idLinha(l)}-erro`;
+          if (levarFoco) this.focoPendente = celula ? this.idCelula(l, celula) : `${this.idLinha(l)}-erro`;
           resolver(false);
         }
       });
@@ -474,7 +789,8 @@ export class PeTabelaRegistrosComponent implements OnChanges, AfterViewChecked, 
   salvarTodas(): void {
     if (this.salvandoTodas) return;
     this.salvandoTodas = true;
-    const fila = this.linhas.filter(x => x.sujo && this.editavel(x));
+    // A linha que já está gravando sozinha (o foco saiu dela para este botão) segue o caminho dela
+    const fila = this.linhas.filter(x => x.sujo && this.editavel(x) && !x.salvando);
     let gravadas = 0;
     let falhas = 0;
     const proxima = (i: number): Promise<void> => {
@@ -548,6 +864,7 @@ export class PeTabelaRegistrosComponent implements OnChanges, AfterViewChecked, 
     this.linhas = this.linhas.filter(x => x !== l);
     const vizinha = this.linhas[Math.min(indice, this.linhas.length - 1)];
     this.focoPendente = vizinha && this.editavel(vizinha) ? `${this.idLinha(vizinha)}-apagar` : `${this.prefixoId}-incluir`;
+    this.garantirLinhaVazia();
     this.avisarSujo();
   }
 
