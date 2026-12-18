@@ -53,15 +53,15 @@
     Nada foi incluído ainda.
   </p>
 
-  <!-- Região com rolagem lateral: alcançável e rolável pelo teclado (tabindex), com o nome da tabela -->
+  <!-- Região com rolagem lateral só de reserva (tela estreita): a tabela mostra os campos principais e cada linha abre os demais -->
   <div *ngIf="linhas.length > 0" class="relative overflow-x-auto border border-gray-200 rounded-lg" tabindex="0" role="region"
-       [attr.aria-label]="'Tabela: ' + dados.Secao.Titulo">
-    <table class="w-full text-sm" [class.pe-compacta]="compacto">
-      <caption class="sr-only">{{ dados.Secao.Titulo }}. {{ contagem }}<ng-container *ngIf="dados.PodeEditar"> Cada linha se salva no botão Salvar dela.</ng-container></caption>
+       [attr.aria-label]="'Tabela: ' + dados.Secao.Titulo" (keydown)="teclado($event)" (paste)="colar($event)">
+    <table class="w-full text-sm" [class.pe-compacta]="compacto" [class.pe-com-extras]="extras.length > 0">
+      <caption class="sr-only">{{ dados.Secao.Titulo }}. {{ contagem }}<ng-container *ngIf="extras.length"> Cada linha mostra os campos principais; o botão Mais campos abre os demais.</ng-container><ng-container *ngIf="dados.PodeEditar"> {{ dicaTeclado }}</ng-container></caption>
       <thead>
         <tr class="bg-gray-50 text-left text-xs text-gray-600">
           <th scope="col" class="px-2 py-2 whitespace-nowrap">{{ comCodigo ? 'Código' : 'Nº' }}</th>
-          <th *ngFor="let c of colunas; trackBy: porChaveCampo" scope="col" class="px-2 py-2 font-semibold" [ngClass]="larguraDe(c)">
+          <th *ngFor="let c of principais; trackBy: porChaveCampo" scope="col" class="px-2 py-2 font-semibold" [ngClass]="larguraDe(c)">
             <span class="inline-flex items-start gap-1">
               <span [id]="idColuna(c)">{{ c.Rotulo }}<ng-container *ngIf="c.Obrigatorio && dados.PodeEditar"><span class="text-red-600" aria-hidden="true"> *</span><span class="sr-only"> (obrigatório)</span></ng-container></span>
               <!-- A ajuda da coluna em dica: o botão mostra e esconde; o leitor de tela a lê em cada célula -->
@@ -72,12 +72,20 @@
             </span>
             <span *ngIf="idAjuda(c) as idA" [id]="idA" class="block font-normal text-gray-600 mt-0.5" [class.sr-only]="!ajudaAberta[c.Chave]">{{ ajudaDe(c) }}</span>
           </th>
+          <th *ngIf="extras.length" scope="col" class="px-2 py-2 pe-col-acoes">
+            <button type="button" (click)="alternarTodas()" [attr.aria-expanded]="todasAbertas"
+                    class="inline-flex items-center gap-1 font-semibold text-blue-700 hover:underline whitespace-nowrap">
+              <span class="material-icons text-sm" aria-hidden="true">{{ todasAbertas ? 'unfold_less' : 'unfold_more' }}</span>
+              {{ todasAbertas ? 'Fechar todas' : 'Abrir todas' }}
+            </button>
+          </th>
           <th *ngIf="dados.PodeEditar" scope="col" class="px-2 py-2 pe-col-acoes"><span class="sr-only">Ações</span></th>
         </tr>
       </thead>
       <tbody>
         <ng-container *ngFor="let l of linhas; let i = index; trackBy: porChaveLinha">
-          <tr class="border-t border-gray-100 align-top" [ngClass]="l.sujo ? 'bg-amber-50' : ''">
+          <tr class="pe-linha border-t border-gray-100 align-top" [ngClass]="l.sujo ? 'bg-amber-50' : ''" [attr.data-linha]="l.chave"
+              (focusout)="aoSairDaLinha(l, $event)">
             <th scope="row" [id]="idLinha(l)" class="px-2 py-2 text-left font-normal whitespace-nowrap">
               <span *ngIf="l.registro?.Codigo as cod; else semCodigo" class="font-mono font-semibold text-gray-900">{{ cod }}</span>
               <ng-template #semCodigo>
@@ -85,30 +93,26 @@
                 <ng-template #linhaNova><span class="text-xs font-semibold text-amber-900">Nova</span><span class="sr-only"> linha</span></ng-template>
               </ng-template>
               <span *ngIf="l.registro?.Sistema" class="block text-xs text-purple-700">do decreto</span>
-              <span *ngIf="l.sujo && l.registro" class="block text-xs text-amber-900">não salva</span>
-            </th>
-            <td *ngFor="let c of colunas; trackBy: porChaveCampo" class="px-2 py-1.5 text-gray-800 break-words">
-              <ng-container *ngIf="!celulaSoLeitura(l, c); else leitura">
-                <app-pe-celula-registro [campo]="c" [valor]="valorDe(l, c)" [escolhidos]="escolhidosDe(l, c)" [opcoesLigacao]="opcoesDe(c)"
-                                        [registroId]="dados.Secao.Chave === c.Config?.secao ? (l.registro?.Id ?? null) : null"
-                                        [idBase]="idCelula(l, c)" [rotuladoPor]="rotuloCelula(l, c)" [idAjuda]="idAjuda(c)"
-                                        [nome]="c.Rotulo + ', ' + nome(l)" [erro]="erroDe(l, c)"
-                                        (valorChange)="mudarValor(l, c, $event)" (escolhidosChange)="mudarEscolhidos(l, c, $event)"
-                                        (salvar)="salvarLinha(l)"></app-pe-celula-registro>
-              </ng-container>
-              <ng-template #leitura>
-                <!-- Calculado, texto rico e arquivo (e a linha que só se lê): o valor gravado em texto -->
-                <span [id]="idCelula(l, c)" tabindex="-1" class="pe-celula-leitura">{{ l.registro ? textoLeitura(l, c) : '-' }}</span>
-                <span *ngIf="c.Tipo === 'calculado' && editavel(l)" class="block text-xs text-gray-500 italic">calculado ao salvar</span>
-                <span *ngIf="editavel(l) && inativo(l, c)" class="block text-xs text-gray-500 italic">{{ textoInativo(c) }}</span>
-                <button *ngIf="ehDoPainel(c) && editavel(l) && l.registro" type="button" [id]="idLinha(l) + '-painel'" (click)="abrirPainel(l)"
-                        [attr.aria-disabled]="l.sujo || null" [title]="l.sujo ? 'Salve a linha antes' : 'Editar no painel'"
-                        class="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-blue-700 hover:underline">
-                  <span class="material-icons text-sm" aria-hidden="true">edit</span> Editar {{ c.Rotulo }}
-                </button>
-                <span *ngIf="ehDoPainel(c) && editavel(l) && !l.registro" class="block text-xs text-gray-500 italic">Salve a linha para preencher.</span>
-                <p *ngIf="l.erros[c.Chave] as e" class="text-xs text-red-600 mt-0.5">{{ e }}</p>
+              <span *ngIf="l.salvando; else estadoLinha" class="block text-xs text-gray-600">salvando...</span>
+              <ng-template #estadoLinha>
+                <span *ngIf="l.sujo && l.registro" class="block text-xs text-amber-900">não salva</span>
+                <span *ngIf="l.salva && !l.sujo" class="flex items-center gap-1 text-xs text-green-700">
+                  <span class="material-icons text-sm" aria-hidden="true">check</span>salva
+                </span>
               </ng-template>
+            </th>
+            <td *ngFor="let c of principais; trackBy: porChaveCampo" class="px-2 py-1.5 text-gray-800 break-words" [attr.data-coluna]="c.Chave">
+              <ng-container *ngTemplateOutlet="celula; context: { $implicit: l, c: c, rotulo: rotuloCelula(l, c), ajuda: idAjuda(c) }"></ng-container>
+            </td>
+            <td *ngIf="extras.length" class="px-2 py-1.5">
+              <button type="button" [id]="idLinha(l) + '-mais-botao'" (click)="alternar(l)" [attr.aria-expanded]="aberta(l)"
+                      [attr.aria-controls]="idLinha(l) + '-mais'" [attr.aria-label]="(aberta(l) ? 'Fechar os campos de ' : 'Mais campos de ') + nome(l)"
+                      class="inline-flex items-center gap-1 px-2 py-1 rounded-md text-xs font-semibold whitespace-nowrap hover:bg-gray-100"
+                      [ngClass]="errosEscondidos(l) ? 'text-red-700' : 'text-blue-700'">
+                <span class="material-icons text-base" aria-hidden="true">{{ aberta(l) ? 'expand_less' : 'expand_more' }}</span>
+                <span>{{ aberta(l) ? 'Menos' : 'Mais campos' }}</span>
+                <span *ngIf="!aberta(l) && errosEscondidos(l) as n">({{ n === 1 ? '1 a corrigir' : n + ' a corrigir' }})</span>
+              </button>
             </td>
             <td *ngIf="dados.PodeEditar" class="px-2 py-1.5">
               <div *ngIf="editavel(l)" class="flex items-center gap-1 whitespace-nowrap">
@@ -140,9 +144,26 @@
               </div>
             </td>
           </tr>
+          <!-- Os demais campos da linha, numa grade que quebra (sem rolagem lateral) -->
+          <tr *ngIf="extras.length && aberta(l)" class="pe-linha pe-detalhe" [ngClass]="l.sujo ? 'bg-amber-50' : ''" [attr.data-linha]="l.chave"
+              (focusout)="aoSairDaLinha(l, $event)">
+            <td [attr.colspan]="principais.length + 1 + (extras.length ? 1 : 0) + (dados.PodeEditar ? 1 : 0)" class="px-3 pt-1 pb-4">
+              <div [id]="idLinha(l) + '-mais'" role="group" [attr.aria-label]="'Demais campos de ' + nome(l)"
+                   class="grid gap-4 md:grid-cols-2 xl:grid-cols-4 rounded-lg border border-gray-200 bg-white p-3">
+                <div *ngFor="let c of extras; trackBy: porChaveCampo" [attr.data-coluna]="c.Chave" class="min-w-0" [ngClass]="larguraLarga(c) ? 'md:col-span-2' : ''">
+                  <p class="flex items-start gap-1 text-xs font-semibold text-gray-700 mb-1">
+                    <span [id]="idCelula(l, c) + '-rotulo'">{{ c.Rotulo }}<ng-container *ngIf="c.Obrigatorio && editavel(l)"><span class="text-red-600" aria-hidden="true"> *</span><span class="sr-only"> (obrigatório)</span></ng-container></span>
+                    <span *ngIf="ajudaDe(c) && editavel(l)" class="material-icons text-sm text-gray-500 cursor-help" aria-hidden="true" [title]="ajudaDe(c)">help_outline</span>
+                  </p>
+                  <span *ngIf="ajudaDe(c)" [id]="idCelula(l, c) + '-ajuda'" class="sr-only">{{ ajudaDe(c) }}</span>
+                  <ng-container *ngTemplateOutlet="celula; context: { $implicit: l, c: c, rotulo: idCelula(l, c) + '-rotulo ' + idLinha(l), ajuda: ajudaDe(c) ? idCelula(l, c) + '-ajuda' : null }"></ng-container>
+                </div>
+              </div>
+            </td>
+          </tr>
           <!-- O erro do servidor sem campo: na linha logo abaixo, com o foco -->
           <tr *ngIf="l.erroGeral">
-            <td [attr.colspan]="colunas.length + 2" class="px-2 py-1">
+            <td [attr.colspan]="principais.length + 1 + (extras.length ? 1 : 0) + (dados.PodeEditar ? 1 : 0)" class="px-2 py-1">
               <p [id]="idLinha(l) + '-erro'" tabindex="-1" class="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
                 {{ nome(l) }}: {{ l.erroGeral }}
               </p>
@@ -153,10 +174,41 @@
     </table>
   </div>
 
-  <button *ngIf="dados.PodeEditar" type="button" [id]="prefixoId + '-incluir'" (click)="incluir()"
-          class="inline-flex items-center gap-1 px-3 py-1.5 rounded-md border border-gray-300 bg-white text-sm font-semibold text-gray-700 hover:bg-gray-50">
-    <span class="material-icons text-base" aria-hidden="true">add</span> Incluir linha
-  </button>
+  <!-- Uma célula (na linha ou na grade dos demais campos): o controle, ou o valor em texto quando não se edita ali -->
+  <ng-template #celula let-l let-c="c" let-rotulo="rotulo" let-ajuda="ajuda">
+    <ng-container *ngIf="!celulaSoLeitura(l, c); else leitura">
+      <app-pe-celula-registro [campo]="c" [valor]="valorDe(l, c)" [escolhidos]="escolhidosDe(l, c)" [opcoesLigacao]="opcoesDe(c)"
+                              [registroId]="dados.Secao.Chave === c.Config?.secao ? (l.registro?.Id ?? null) : null"
+                              [idBase]="idCelula(l, c)" [rotuladoPor]="rotulo" [idAjuda]="ajuda"
+                              [nome]="c.Rotulo + ', ' + nome(l)" [erro]="erroDe(l, c)"
+                              (valorChange)="mudarValor(l, c, $event)" (escolhidosChange)="mudarEscolhidos(l, c, $event)"></app-pe-celula-registro>
+    </ng-container>
+    <ng-template #leitura>
+      <!-- Calculado, texto rico e arquivo (e a linha que só se lê): o valor gravado em texto -->
+      <span [id]="idCelula(l, c)" tabindex="-1" class="pe-celula-leitura">{{ l.registro ? textoLeitura(l, c) : '-' }}</span>
+      <span *ngIf="c.Tipo === 'calculado' && editavel(l)" class="block text-xs text-gray-500 italic">calculado ao salvar</span>
+      <span *ngIf="editavel(l) && inativo(l, c)" class="block text-xs text-gray-500 italic">{{ textoInativo(c) }}</span>
+      <button *ngIf="ehDoPainel(c) && editavel(l) && l.registro" type="button" [id]="idLinha(l) + '-painel'" (click)="abrirPainel(l)"
+              [attr.aria-disabled]="l.sujo || null" [title]="l.sujo ? 'Salve a linha antes' : 'Editar no painel'"
+              class="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-blue-700 hover:underline">
+        <span class="material-icons text-sm" aria-hidden="true">edit</span> Editar {{ c.Rotulo }}
+      </button>
+      <span *ngIf="ehDoPainel(c) && editavel(l) && !l.registro" class="block text-xs text-gray-500 italic">Salve a linha para preencher.</span>
+      <p *ngIf="l.erros[c.Chave] as e" class="text-xs text-red-600 mt-0.5">{{ e }}</p>
+    </ng-template>
+  </ng-template>
+
+  <div *ngIf="dados.PodeEditar" class="flex flex-wrap items-start gap-x-4 gap-y-2">
+    <button type="button" [id]="prefixoId + '-incluir'" (click)="incluir()"
+            class="inline-flex items-center gap-1 px-3 py-1.5 rounded-md border border-gray-300 bg-white text-sm font-semibold text-gray-700 hover:bg-gray-50">
+      <span class="material-icons text-base" aria-hidden="true">add</span> Incluir linha
+    </button>
+    <!-- As teclas (o leitor de tela as ouve na legenda da tabela) -->
+    <p class="flex-1 min-w-0 flex items-start gap-1 text-xs text-gray-500 italic" aria-hidden="true">
+      <span class="material-icons text-sm" aria-hidden="true">keyboard</span>
+      <span>{{ dicaTeclado }}</span>
+    </p>
+  </div>
 </div>
 
 <!-- Painel lateral: os campos que não cabem numa célula (texto rico e arquivo) -->

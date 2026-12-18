@@ -17,7 +17,7 @@ import { CAMINHO_PAGINA_PUBLICA, copiarTexto } from './publico/pagina-publica';
   standalone: true,
   imports: [CommonModule, RouterOutlet, DecIncorporarComponent],
   template: `
-<div class="tela-pgia max-w-7xl mx-auto">
+<div class="tela-pgia max-w-screen-2xl mx-auto">
   <div class="border-l-4 border-green-600 bg-green-50 p-4 text-sm leading-relaxed rounded-r-md mb-4 flex items-start gap-3">
     <span class="material-icons text-green-700" aria-hidden="true">public</span>
     <div class="min-w-0">

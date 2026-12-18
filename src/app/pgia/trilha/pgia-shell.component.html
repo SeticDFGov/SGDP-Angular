@@ -1,4 +1,4 @@
-<div class="tela-pgia max-w-6xl mx-auto">
+<div class="tela-pgia max-w-screen-2xl mx-auto">
 
   <!-- Trilha do papel: fica sempre à vista, acima de cada tela -->
   <section *ngIf="estado as e" citaDecreto class="bg-white rounded-xl shadow-sm border border-gray-200 mb-5">
@@ -88,7 +88,7 @@
   <router-outlet></router-outlet>
 
   <!-- Anterior / próximo passo, na ordem da trilha -->
-  <nav *ngIf="passoAtual" class="max-w-5xl mx-auto mt-6 mb-2 flex flex-col sm:flex-row gap-3 justify-between" aria-label="Navegação entre os passos">
+  <nav *ngIf="passoAtual" class="max-w-screen-2xl mx-auto mt-6 mb-2 flex flex-col sm:flex-row gap-3 justify-between" aria-label="Navegação entre os passos">
     <button *ngIf="anterior as a; else semAnterior" type="button" (click)="irPara(a)"
             class="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg border border-gray-300 bg-white text-sm text-gray-700 hover:bg-gray-50 text-left">
       <span class="material-icons text-lg" aria-hidden="true">arrow_back</span>
