@@ -60,6 +60,8 @@ export function opcaoLigacao(id: number, codigo: string | null, rotulo: string):
   standalone: true,
   imports: [CommonModule, FormsModule],
   templateUrl: './pe-celula-registro.component.html',
+  // O texto longo cresce com o que foi escrito (sem barra de rolagem dentro da célula), até um teto
+  styles: [`textarea { field-sizing: content; min-height: 2.75rem; max-height: 20rem; }`],
   host: { class: 'block' }
 })
 export class PeCelulaRegistroComponent {

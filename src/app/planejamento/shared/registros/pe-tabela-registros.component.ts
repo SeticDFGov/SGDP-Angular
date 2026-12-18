@@ -21,6 +21,15 @@ import {
 /** Tipos que a célula não edita: o texto rico e o arquivo abrem o painel do registro. */
 const NO_PAINEL: ReadonlySet<string> = new Set(['texto_rico', 'arquivo']);
 
+/** Com até tantas colunas, a tabela mostra tudo na linha; acima disso, os principais na linha e o resto em "Mais campos". */
+const MAX_COLUNAS_NA_LINHA = 5;
+
+/** Quantos campos ficam na linha quando a tabela é larga (o principal e os curtos, de preferência os obrigatórios). */
+const CAMPOS_NA_LINHA = 4;
+
+/** Tipos que não cabem bem numa coluna estreita: vão para "Mais campos" (e ocupam duas colunas da grade). */
+const TIPOS_LARGOS: ReadonlySet<string> = new Set(['texto_longo', 'texto_rico', 'arquivo', 'lista_multipla']);
+
 /** Linhas novas que uma colagem pode abrir de uma vez. */
 const MAX_LINHAS_COLADAS = 200;
 
@@ -112,6 +121,13 @@ const SEM_VINCULOS: PeVinculo[] = [];
  * outras, e nada do que foi digitado nas demais se perde. Com mais de uma linha
  * alterada, "Salvar as linhas alteradas" grava uma de cada vez.
  *
+ * Linha que abre (pedido de 2026-12-17, depois de a tabela larga com rolagem
+ * lateral não agradar): com mais de 5 colunas, a linha mostra só o campo
+ * principal e os curtos (até 4, os obrigatórios primeiro); "Mais campos" abre os
+ * demais logo abaixo, numa grade que quebra linha, sem rolagem lateral. A linha
+ * nova já vem aberta; quem tenta salvar com problema num campo escondido vê a
+ * linha abrir e o foco ir até ele.
+ *
  * Jeito de planilha (pedido de 2026-12-17):
  * - Enter salva a linha e vai para a mesma coluna da linha de baixo; na última,
  *   abre uma linha nova. Shift+Enter sobe. No texto longo o Enter quebra a linha
@@ -153,6 +169,10 @@ const SEM_VINCULOS: PeVinculo[] = [];
     .pe-col-media { min-width: 11rem; }
     .pe-col-larga { min-width: 16rem; }
     .pe-compacta .pe-col-larga { min-width: 10rem; }
+    /* Com "Mais campos", a linha precisa caber ao lado da trilha (cerca de 900 px): colunas mais justas */
+    .pe-com-extras .pe-col-estreita { min-width: 6.5rem; }
+    .pe-com-extras .pe-col-media { min-width: 8rem; }
+    .pe-com-extras .pe-col-larga { min-width: 12rem; }
     .pe-col-acoes { width: 1%; }
     .pe-celula-leitura { white-space: pre-line; }
     /* A linha com o cursor: uma barra na cor do foco do tema, à esquerda */
@@ -197,6 +217,12 @@ export class PeTabelaRegistrosComponent implements OnChanges, AfterViewChecked, 
 
   linhas: Linha[] = [];
   colunas: PeCampoRegistro[] = [];
+  /** Os campos que aparecem na própria linha. */
+  principais: PeCampoRegistro[] = [];
+  /** Os campos que ficam em "Mais campos" (vazio quando a tabela cabe inteira). */
+  extras: PeCampoRegistro[] = [];
+  /** As linhas com "Mais campos" aberto (pela chave da linha). */
+  private abertas = new Set<string>();
   /** As opções de cada coluna de ligação, pela chave do campo. */
   opcoes: Record<string, OpcoesDaColuna> = {};
   /** A ajuda de cada coluna à vista (pela chave do campo). */
@@ -222,6 +248,7 @@ export class PeTabelaRegistrosComponent implements OnChanges, AfterViewChecked, 
     }
     if (mudancas['dados'] || mudancas['camposNsa']) {
       this.colunas = this.dados.Secao.Campos.filter(c => !this.camposNsa.has(c.Chave));
+      this.dividirColunas();
     }
   }
 
@@ -256,7 +283,11 @@ export class PeTabelaRegistrosComponent implements OnChanges, AfterViewChecked, 
 
   /** A tabela editável nunca fica sem linha: sem nenhuma, aparece uma em branco. */
   private garantirLinhaVazia(): void {
-    if (this.dados.PodeEditar && this.linhas.length === 0) this.linhas = [this.linhaDe(null)];
+    if (this.dados.PodeEditar && this.linhas.length === 0) {
+      const linha = this.linhaDe(null);
+      this.linhas = [linha];
+      this.abrir(linha);
+    }
   }
 
   private linhaDe(registro: PeRegistro | null, chave?: string): Linha {
@@ -278,6 +309,60 @@ export class PeTabelaRegistrosComponent implements OnChanges, AfterViewChecked, 
   }
 
   // ── Colunas ───────────────────────────────────────────────────────────────
+
+  /** Na linha: o campo principal e os curtos (obrigatórios primeiro), até 4; o resto vai para "Mais campos". */
+  private dividirColunas(): void {
+    if (this.compacto || this.colunas.length <= MAX_COLUNAS_NA_LINHA) {
+      this.principais = this.colunas;
+      this.extras = [];
+      return;
+    }
+    const curto = (c: PeCampoRegistro) => !TIPOS_LARGOS.has(c.Tipo) && !(ehLigacao(c.Tipo) && !!c.Config?.multipla);
+    const escolhidos = new Set<string>([(this.colunas.find(c => c.Principal) ?? this.colunas[0]).Chave]);
+    for (const c of [...this.colunas.filter(x => x.Obrigatorio && curto(x)), ...this.colunas.filter(curto)]) {
+      if (escolhidos.size >= CAMPOS_NA_LINHA) break;
+      escolhidos.add(c.Chave);
+    }
+    this.principais = this.colunas.filter(c => escolhidos.has(c.Chave));
+    this.extras = this.colunas.filter(c => !escolhidos.has(c.Chave));
+  }
+
+  private ehExtra(campo: PeCampoRegistro): boolean {
+    return this.extras.includes(campo);
+  }
+
+  /** Na grade de "Mais campos", os campos largos ocupam duas colunas. */
+  larguraLarga(campo: PeCampoRegistro): boolean {
+    return TIPOS_LARGOS.has(campo.Tipo) || ehLigacao(campo.Tipo);
+  }
+
+  aberta(l: Linha): boolean {
+    return this.abertas.has(l.chave);
+  }
+
+  alternar(l: Linha): void {
+    if (this.abertas.has(l.chave)) this.abertas.delete(l.chave);
+    else this.abertas.add(l.chave);
+  }
+
+  /** Marca a linha como aberta (sem "Mais campos" na tabela, a marca não aparece). */
+  private abrir(l: Linha): void {
+    this.abertas.add(l.chave);
+  }
+
+  get todasAbertas(): boolean {
+    return this.linhas.length > 0 && this.linhas.every(l => this.abertas.has(l.chave));
+  }
+
+  alternarTodas(): void {
+    if (this.todasAbertas) this.abertas.clear();
+    else this.linhas.forEach(l => this.abertas.add(l.chave));
+  }
+
+  /** Quantos problemas estão nos campos escondidos da linha fechada (o botão avisa). */
+  errosEscondidos(l: Linha): number {
+    return this.extras.filter(c => !!l.erros[c.Chave]).length;
+  }
 
   /** Os campos que aceitam "não se aplica" (a lista de quem marca). */
   get camposComNsa(): PeCampoRegistro[] {
@@ -359,9 +444,8 @@ export class PeTabelaRegistrosComponent implements OnChanges, AfterViewChecked, 
   }
 
   /** As teclas de planilha, em uma frase (na legenda da tabela e embaixo dela). */
-  readonly dicaTeclado = 'Como numa planilha: Enter salva a linha e desce (na última, abre uma linha nova); Shift+Enter sobe; '
-    + 'as setas para cima e para baixo trocam de linha; Esc desfaz a célula; no texto longo, Ctrl+Enter salva e desce. '
-    + 'Dá para colar várias linhas copiadas de uma planilha. A linha completa se salva sozinha quando você sai dela.';
+  readonly dicaTeclado = 'Enter salva a linha e desce (na última, abre uma nova); no texto longo, Ctrl+Enter. Esc desfaz a célula. '
+    + 'Dá para colar linhas copiadas de uma planilha, na ordem das colunas da planilha XLSX do passo. A linha completa se salva sozinha quando você sai dela.';
 
   get alteradas(): number {
     return this.linhas.filter(l => l.sujo).length;
@@ -477,6 +561,7 @@ export class PeTabelaRegistrosComponent implements OnChanges, AfterViewChecked, 
   private novaLinha(): Linha {
     const linha = this.linhaDe(null);
     this.linhas = [...this.linhas, linha];
+    this.abrir(linha);
     return linha;
   }
 
@@ -490,7 +575,7 @@ export class PeTabelaRegistrosComponent implements OnChanges, AfterViewChecked, 
   /** A linha e a coluna do controle (pelos atributos da célula). */
   private posicao(alvo: EventTarget | null): { linha: Linha; coluna: number } | null {
     const el = alvo as HTMLElement | null;
-    const td = el?.closest?.('td[data-coluna]') as HTMLElement | null;
+    const td = el?.closest?.('[data-coluna]') as HTMLElement | null;
     const tr = td?.closest('tr[data-linha]') as HTMLElement | null;
     if (!td || !tr) return null;
     const linha = this.linhas.find(l => l.chave === tr.dataset['linha']);
@@ -531,6 +616,8 @@ export class PeTabelaRegistrosComponent implements OnChanges, AfterViewChecked, 
       this.salvarLinha(l, false).then(ok => {
         if (!ok) return;
         this.marcarSalva(l);
+        // A linha salva se fecha; a de destino abre se o cursor for para um campo de "Mais campos"
+        this.abertas.delete(l.chave);
         this.irPara(l, coluna, delta, true);
       });
       return;
@@ -548,8 +635,12 @@ export class PeTabelaRegistrosComponent implements OnChanges, AfterViewChecked, 
       if (delta < 0 || !criar || !this.dados.PodeEditar) return;
       destino = this.novaLinha();
       this.acessibilidade.anunciar('Linha nova no fim da tabela.');
+      // Na linha nova, começa pelo primeiro campo (como quem preenche um registro do zero)
+      this.focoPendente = this.idPrimeiraCelula(destino);
+      return;
     }
     const campo = this.colunas[coluna];
+    if (campo && this.ehExtra(campo)) this.abrir(destino);
     this.focoPendente = campo && !this.celulaSoLeitura(destino, campo)
       ? this.idCelula(destino, campo)
       : (this.idPrimeiraCelula(destino) ?? (campo ? this.idCelula(destino, campo) : null));
@@ -572,12 +663,12 @@ export class PeTabelaRegistrosComponent implements OnChanges, AfterViewChecked, 
   /** O foco saiu da linha: a linha alterada e completa se salva sozinha. */
   aoSairDaLinha(l: Linha, evento: FocusEvent): void {
     if (!this.noNavegador || !this.dados.PodeEditar) return;
-    const tr = evento.currentTarget as HTMLElement;
-    const para = evento.relatedTarget as Node | null;
-    if (para && tr.contains(para)) return;
+    // A linha são duas linhas da tabela (a dos principais e a de "Mais campos"): vale a chave
+    const naLinha = (alvo: Element | null) => alvo?.closest?.('tr[data-linha]')?.getAttribute('data-linha') === l.chave;
+    if (naLinha(evento.relatedTarget as Element | null)) return;
     // Sem destino (a lista da célula fechou, clique fora): confere depois de o foco assentar
     setTimeout(() => {
-      if (tr.contains(document.activeElement)) return;
+      if (naLinha(document.activeElement)) return;
       this.salvarSozinha(l);
     });
   }
@@ -720,6 +811,7 @@ export class PeTabelaRegistrosComponent implements OnChanges, AfterViewChecked, 
     l.erros = this.conferir(l);
     const comErro = this.colunas.find(c => l.erros[c.Chave]);
     if (comErro) {
+      if (this.ehExtra(comErro)) this.abrir(l);
       this.focoPendente = this.idCelula(l, comErro);
       const n = Object.keys(l.erros).length;
       this.acessibilidade.anunciar(`${this.nome(l)}: ${n === 1 ? 'um campo para corrigir' : n + ' campos para corrigir'}.`);
@@ -755,6 +847,7 @@ export class PeTabelaRegistrosComponent implements OnChanges, AfterViewChecked, 
           const repetida = Object.values(doServidor).includes(mensagem);
           l.erroGeral = Object.keys(doServidor).length && repetida ? null : mensagem;
           const celula = this.colunas.find(c => l.erros[c.Chave]);
+          if (celula && this.ehExtra(celula)) this.abrir(l);
           if (levarFoco) this.focoPendente = celula ? this.idCelula(l, celula) : `${this.idLinha(l)}-erro`;
           resolver(false);
         }
