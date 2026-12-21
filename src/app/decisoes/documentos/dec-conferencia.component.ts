@@ -266,9 +266,14 @@ export class DecConferenciaComponent implements OnInit, AfterViewChecked {
     return t ? t.slice(6).trim() || null : null;
   }
 
+  /** Nome do tipo escolhido na lista (para os avisos de publicação). */
+  get tipoDoDocumento(): string {
+    return this.vocabulario?.Tipos.find(t => t.Id === this.TipoId)?.Nome ?? '';
+  }
+
   /** Tipo que não vai para a página pública (fundamenta a decisão): o aviso evita publicar achando que aparece. */
   get tipoForaDaPagina(): boolean {
-    const nome = this.vocabulario?.Tipos.find(t => t.Id === this.TipoId)?.Nome;
+    const nome = this.tipoDoDocumento;
     return !!nome && TIPOS_FUNDAMENTO.includes(normalizarTexto(nome));
   }
 
@@ -393,14 +398,19 @@ export class DecConferenciaComponent implements OnInit, AfterViewChecked {
   salvar(): void {
     this.intencaoPublicar = this.publicado;
     if (!this.conferirAntes(this.publicado)) return;
-    this.executar(this.documentos.salvar(this.id, this.montarEnvio()),
-      this.publicado ? 'Alterações salvas. A página pública já mostra o que mudou.' : 'Rascunho salvo.', true);
+    const mensagem = !this.publicado ? 'Rascunho salvo.'
+      : this.tipoForaDaPagina ? `Alterações salvas. O tipo ${this.tipoDoDocumento} não aparece na página pública.`
+        : 'Alterações salvas. A página pública já mostra o que mudou.';
+    this.executar(this.documentos.salvar(this.id, this.montarEnvio()), mensagem, true);
   }
 
   publicar(): void {
     this.intencaoPublicar = true;
     if (!this.conferirAntes(true)) return;
-    this.executar(this.documentos.publicar(this.id, this.montarEnvio()), 'Documento publicado. Já aparece na página pública, com o PDF.', true);
+    const mensagem = this.tipoForaDaPagina
+      ? `Documento publicado, mas o tipo ${this.tipoDoDocumento} não aparece na página pública.`
+      : 'Documento publicado. Já aparece na página pública.';
+    this.executar(this.documentos.publicar(this.id, this.montarEnvio()), mensagem, true);
   }
 
   despublicar(): void {

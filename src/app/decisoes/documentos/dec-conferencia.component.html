@@ -65,8 +65,15 @@
         "Importar o índice antigo".
       </p>
 
-      <p *ngIf="publicado" class="mt-4 border-l-4 border-green-600 bg-green-50 rounded-r-md p-4 text-sm text-gray-900">
-        <strong>Publicado.</strong> O que você salvar aqui muda a página pública na hora. Para tirar o documento do ar, use "Despublicar".
+      <p *ngIf="publicado" class="mt-4 border-l-4 rounded-r-md p-4 text-sm text-gray-900"
+         [ngClass]="tipoForaDaPagina ? 'border-yellow-500 bg-yellow-50' : 'border-green-600 bg-green-50'">
+        <ng-container *ngIf="tipoForaDaPagina">
+          <strong>Publicado, mas fora da página pública.</strong> O tipo "{{ tipoDoDocumento }}" fundamenta a decisão e não
+          aparece na página pública. Se este documento deve ser exibido, troque o tipo e salve as alterações.
+        </ng-container>
+        <ng-container *ngIf="!tipoForaDaPagina">
+          <strong>Publicado.</strong> O que você salvar aqui muda a página pública na hora. Para tirar o documento do ar, use "Despublicar".
+        </ng-container>
       </p>
 
       <p *ngIf="d.LeituraParcial" class="mt-4 border-l-4 border-yellow-500 bg-yellow-50 rounded-r-md p-4 text-sm text-gray-900">
