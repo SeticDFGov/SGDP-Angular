@@ -65,15 +65,8 @@
         "Importar o índice antigo".
       </p>
 
-      <p *ngIf="publicado" class="mt-4 border-l-4 rounded-r-md p-4 text-sm text-gray-900"
-         [ngClass]="tipoForaDaPagina ? 'border-yellow-500 bg-yellow-50' : 'border-green-600 bg-green-50'">
-        <ng-container *ngIf="tipoForaDaPagina">
-          <strong>Publicado, mas fora da página pública.</strong> O tipo "{{ tipoDoDocumento }}" fundamenta a decisão e não
-          aparece na página pública. Se este documento deve ser exibido, troque o tipo e salve as alterações.
-        </ng-container>
-        <ng-container *ngIf="!tipoForaDaPagina">
-          <strong>Publicado.</strong> O que você salvar aqui muda a página pública na hora. Para tirar o documento do ar, use "Despublicar".
-        </ng-container>
+      <p *ngIf="publicado" class="mt-4 border-l-4 border-green-600 bg-green-50 rounded-r-md p-4 text-sm text-gray-900">
+        <strong>Publicado.</strong> O que você salvar aqui muda a página pública na hora. Para tirar o documento do ar, use "Despublicar".
       </p>
 
       <p *ngIf="d.LeituraParcial" class="mt-4 border-l-4 border-yellow-500 bg-yellow-50 rounded-r-md p-4 text-sm text-gray-900">
@@ -203,7 +196,6 @@
               <option *ngFor="let t of tipos" [ngValue]="t.Id">{{ t.Nome }}</option>
             </select>
             <app-dec-novo-termo lista="tipos" [existentes]="v.Tipos" idBase="dec-conf" [sugestao]="tipoForaDoVocabulario" (criado)="tipoCriado($event)"></app-dec-novo-termo>
-            <p *ngIf="tipoForaDaPagina" class="text-xs text-amber-800 mt-1">Este tipo fundamenta a decisão e não aparece na página pública.</p>
           </div>
           <div>
             <label for="dec-conf-numero" class="block text-sm font-semibold text-gray-900 mb-1">Número do documento</label>
