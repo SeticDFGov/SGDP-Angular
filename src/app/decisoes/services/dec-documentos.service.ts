@@ -45,9 +45,8 @@ export class DecDocumentosService {
     return new HttpHeaders().set('Authorization', `Bearer ${this.authService.getToken()}`);
   }
 
-  /** `contexto` com `semCarregamento()` na atualização do limite diário depois de um envio. */
-  situacao(contexto?: HttpContext): Observable<DecSituacaoModulo> {
-    return this.http.get<DecSituacaoModulo>(`${this.apiUrl}/situacao`, { headers: this.headers(), context: contexto });
+  situacao(): Observable<DecSituacaoModulo> {
+    return this.http.get<DecSituacaoModulo>(`${this.apiUrl}/situacao`, { headers: this.headers() });
   }
 
   /** `contexto` com `semCarregamento()` na atualização automática da lista. */
