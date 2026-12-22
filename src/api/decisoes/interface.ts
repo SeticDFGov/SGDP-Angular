@@ -69,10 +69,6 @@ export interface DecSituacaoModulo {
   IaConfigurada: boolean;
   Modelo: string | null;
   PaginaPublicaAtualizadaEm: string | null;
-  /** Limite diário de PDFs enviados por pessoa (do usuário logado; o dia é o de Brasília). */
-  LimiteDiario: number;
-  EnviosHoje: number;
-  EnviosRestantesHoje: number;
 }
 
 // ── Documentos ──────────────────────────────────────────────────────────────
